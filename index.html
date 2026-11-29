@@ -25,7 +25,7 @@
   src: url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
   font-weight: 700; font-style: normal; font-display: swap;
 }
-/* Layout: phrase browser on the left, sticky "what the patient sees" stage on the right; on phones the stage docks to the bottom. The patient view is a full-screen overlay with very large English text. */
+/* Layout: exam picker on top, phrase browser on the left, sticky "what the patient sees" stage on the right; on phones the stage docks to the bottom. The patient view is a full-screen overlay with very large English text. */
 :root {
   --bg: #F2F5F6;
   --surface: #FFFFFF;
@@ -85,7 +85,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
-button, input, select { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button { touch-action: manipulation; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
@@ -116,10 +116,6 @@ button { touch-action: manipulation; }
   font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap;
 }
 .seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
-.voice-pick select {
-  max-width: 230px; min-height: 36px; padding: 0 10px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14px; cursor: pointer;
-}
 
 .install-tip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px;
@@ -144,21 +140,26 @@ button { touch-action: manipulation; }
 .btn svg, .ico svg { width: 18px; height: 18px; display: block; flex: none; }
 .ico { display: inline-flex; }
 
-/* Tabs */
-.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 18px 0; border-bottom: 1px solid var(--line); }
-.tab {
-  border: 0; background: none; padding: 10px 14px; margin-bottom: -1px;
-  font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer;
-  border-bottom: 3px solid transparent;
-}
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
-
-/* Two-column layout */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; align-items: start; }
 .browser { min-width: 0; }
 
-/* Sequence */
+/* Exam picker */
+.guide-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 18px 0 20px; }
+.gtab {
+  display: grid; gap: 2px; align-content: start; text-align: left; cursor: pointer;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); min-width: 0;
+}
+.gtab:hover { border-color: var(--primary); }
+.gtab[aria-selected="true"] { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.gtab-title { font-family: var(--font-en); font-weight: 700; font-size: 15px; line-height: 1.3; }
+.gtab-title.ko { font-family: var(--font-ui); }
+.gtab-sub { font-size: 12.5px; color: var(--muted); }
+
+/* Script */
 .seq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.seq-head h2 { margin: 0; font-family: var(--font-en); font-size: 20px; line-height: 1.25; }
+.seq-head .sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 .step-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; }
 .step-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
 .step-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--primary); letter-spacing: 0.02em; }
@@ -168,6 +169,7 @@ button { touch-action: manipulation; }
 .hint { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
 @media (hover: none) { .hint .keys { display: none; } }
 .steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 2px; }
+.steps .divider { height: 1px; background: var(--line); margin: 8px 10px; }
 .step {
   display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center;
   width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink);
@@ -247,7 +249,7 @@ button { touch-action: manipulation; }
 .reply { margin: 0; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); color: var(--ink); }
 .reply.alert { background: var(--no-soft); color: var(--no); }
 .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.voice-note { margin: 0; font-size: 13px; color: var(--no); }
+.voice-note { margin: 0; font-size: 12.5px; color: var(--muted); }
 
 /* Patient overlay */
 .patient {
@@ -289,6 +291,11 @@ button { touch-action: manipulation; }
   .stage { transition: none; }
 }
 
+@media (max-width: 1000px) {
+  .guide-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-nav .gtab:last-child { grid-column: 1 / -1; }
+}
+
 /* Phones and narrow tablets: stage docks to the bottom */
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
@@ -302,7 +309,7 @@ button { touch-action: manipulation; }
   .stage.is-live { box-shadow: 0 0 0 3px var(--onair-soft), var(--shadow-up); }
   .stage-en { font-size: 19px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .stage-ko { font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #stage-answers { display: none; }
+  #stage-answers, #voice-note { display: none; }
   .reply { padding: 6px 10px; font-size: 14px; }
   .stage-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 14px; }
   .brand h1 { font-size: 22px; }
@@ -311,6 +318,10 @@ button { touch-action: manipulation; }
   .step-ko { font-size: 18px; }
   .step-card { padding: 16px; }
   .answers-xl { grid-template-columns: minmax(0, 1fr); }
+  .guide-nav { gap: 6px; margin: 14px 0 16px; }
+  .gtab { padding: 8px 10px; border-radius: 10px; }
+  .gtab-title { font-size: 13.5px; }
+  .gtab-sub { font-size: 12px; }
 }
 </style>
 </head>
@@ -323,12 +334,9 @@ button { touch-action: manipulation; }
     </div>
     <div class="settings">
       <div class="seg" role="group" aria-label="읽는 속도">
-        <button type="button" class="seg-btn" id="rate-slow" aria-pressed="true">천천히</button>
-        <button type="button" class="seg-btn" id="rate-normal" aria-pressed="false">보통 속도</button>
+        <button type="button" class="seg-btn" id="rate-normal" aria-pressed="true">보통 속도</button>
+        <button type="button" class="seg-btn" id="rate-slow" aria-pressed="false">천천히</button>
       </div>
-      <label class="voice-pick" for="voice-pick"><span class="sr">영어 목소리</span>
-        <select id="voice-pick"><option value="">목소리 자동 선택</option></select>
-      </label>
       <button type="button" class="btn btn-primary" id="install-btn" hidden>앱 설치</button>
     </div>
   </header>
@@ -338,35 +346,32 @@ button { touch-action: manipulation; }
     <button type="button" class="btn btn-quiet" id="ios-tip-close">닫기</button>
   </div>
 
-  <nav class="tabs" role="tablist" aria-label="안내 방식">
-    <button type="button" class="tab" role="tab" id="tab-seq" aria-controls="panel-seq" aria-selected="true">순서대로 안내</button>
-    <button type="button" class="tab" role="tab" id="tab-cat" aria-controls="panel-cat" aria-selected="false" tabindex="-1">상황별 문장</button>
-  </nav>
+  <nav class="guide-nav" id="guide-nav" role="tablist" aria-label="검사 선택"></nav>
 
   <div class="layout">
     <main class="browser">
-      <section id="panel-seq" role="tabpanel" aria-labelledby="tab-seq">
+      <section id="panel-seq" role="tabpanel">
         <div class="seq-head">
-          <div class="seg" role="group" aria-label="검사 종류">
-            <button type="button" class="seg-btn" id="seq-contrast" aria-pressed="true">조영 CT</button>
-            <button type="button" class="seg-btn" id="seq-plain" aria-pressed="false">비조영 CT</button>
+          <div>
+            <h2 id="seq-title"></h2>
+            <p class="sub" id="seq-sub"></p>
           </div>
           <button type="button" class="btn btn-quiet" id="seq-reset">새 환자 시작</button>
         </div>
         <div class="step-card">
-          <div class="step-meta"><span class="step-count" id="step-count">1 / 34</span><span id="step-cat">인사·본인 확인</span></div>
+          <div class="step-meta"><span class="step-count" id="step-count"></span><span id="step-note"></span></div>
           <p class="step-ko" id="step-ko"></p>
           <p class="step-en" id="step-en" lang="en"></p>
           <div class="step-actions">
             <button type="button" class="btn btn-primary btn-lg" id="seq-main">이 문장 읽기</button>
             <button type="button" class="btn" id="seq-prev">이전</button>
           </div>
-          <p class="hint">질문 단계에서는 환자가 ‘환자 화면’의 Yes/No로 답할 수 있어요. <span class="keys">키보드 → 키는 다음 문장, ← 키는 이전 문장이에요.</span></p>
+          <p class="hint">‘괜찮으세요?’ 같은 질문은 환자가 ‘환자 화면’의 Yes/No로 답할 수 있어요. <span class="keys">키보드 → 키는 다음 문장, ← 키는 이전 문장이에요.</span></p>
         </div>
         <ol class="steps" id="steps" aria-label="안내 순서"></ol>
       </section>
 
-      <section id="panel-cat" role="tabpanel" aria-labelledby="tab-cat" hidden>
+      <section id="panel-cat" role="tabpanel" hidden>
         <label class="search" for="q"><span class="sr">문장 검색</span>
           <input id="q" type="search" placeholder="문장 검색 (예: 조영제, 팔, 숨)" autocomplete="off">
         </label>
@@ -399,7 +404,7 @@ button { touch-action: manipulation; }
         <button type="button" class="btn" id="stop" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>정지</button>
         <button type="button" class="btn" id="open-patient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>환자 화면</button>
       </div>
-      <p class="voice-note" id="voice-note" hidden></p>
+      <p class="voice-note" id="voice-note" hidden>이 문장은 녹음이 없어 기기 음성으로 읽어요.</p>
     </aside>
   </div>
 </div>
@@ -440,7 +445,30 @@ button { touch-action: manipulation; }
   "use strict";
   const $ = (id) => document.getElementById(id);
 
-  /* ---------- Content ---------- */
+  /* DATA-START */
+  /* Lines for the four exam scripts. Edit ko (Korean) and en (English) inside the quotes. */
+  const SCRIPT_LINES = [
+    { id: "k1", ko: "신발 벗고, 테이블에 천장보고 누워 주세요.", en: "Please take off your shoes, and lie down on the table, facing up." },
+    { id: "k2", ko: "베개쪽이 머리 반대쪽이 발입니다.", en: "Your head goes on the pillow side, and your feet go on the other side." },
+    { id: "k3", ko: "양팔을 머리 위로 올려주세요.", en: "Please raise both arms above your head." },
+    { id: "k4", ko: "검사 전에 생리식염수로 주사부위 한번 확인하겠습니다.", en: "Before the scan, we will check your IV once with a little saline, which is salt water." },
+    { id: "k5", q: true, ko: "괜찮으세요?", en: "Does that feel okay?" },
+    { id: "k6", ko: "조영제는 검사 중간에 들어갈 거고, 조영제가 들어가면 몸이 뜨거워질 수도 있습니다. 놀라지 마세요.", en: "The contrast dye will go in during the scan. When it goes in, your body may feel warm. Please don't be alarmed." },
+    { id: "k7", ko: "검사 중간중간에 숨을 들이마시고 참으라는 방송이 나옵니다. 잘 따라해주세요.", en: "During the scan, you will hear instructions to breathe in and hold your breath. Please follow them carefully." },
+    { id: "k8", ko: "검사 중 불편하신 거 있으시면 몸은 움직이지 마시고, 손만 살짝 움직여주세요.", en: "If you feel uncomfortable during the scan, please don't move your body. Just move your hand a little." },
+    { id: "k9", ko: "검사는 5분 정도 걸립니다.", en: "The scan will take about 5 minutes." },
+    { id: "k10", ko: "검사 시작하겠습니다.", en: "We will start the scan now." },
+    { id: "k11", ko: "검사하시는 동안 머리와 얼굴을 절대 움직이지 말아주세요.", en: "During the scan, please do not move your head or face at all." }
+  ];
+
+  /* The four exam scripts. Each inner list is one group; a thin line is drawn between groups. */
+  const SCRIPTS = [
+    { key: "e-ca", title: "[E] Chest & Abdomen", sub: "조영 · 흉부·복부", groups: [["k1", "k2", "k3"], ["k4", "k5", "k6", "k7", "k8", "k9", "k10"]] },
+    { key: "e-h", title: "[E] Head", sub: "조영 · 두부", groups: [["k1", "k2"], ["k4", "k5", "k6", "k11", "k8", "k10"]] },
+    { key: "n-ca", title: "[N] Chest & Abdomen", sub: "비조영 · 흉부·복부", groups: [["k1", "k2", "k3"], ["k7", "k10"]] },
+    { key: "n-h", title: "[N] Head", sub: "비조영 · 두부", groups: [["k1", "k2"], ["k11", "k10"]] }
+  ];
+
   const CATS = [
     { id: "greet", name: "인사·본인 확인" },
     { id: "ask", name: "검사 전 질문" },
@@ -452,6 +480,7 @@ button { touch-action: manipulation; }
     { id: "common", name: "자주 쓰는 말" }
   ];
 
+  /* Situation phrases. q: true marks a Yes/No question. */
   const P = [
     { id: "g0", cat: "greet", ko: "영어가 서툴러서 이 앱으로 안내해 드릴게요.", en: "Hello. My English is limited, so I will use this app to guide you." },
     { id: "g1", cat: "greet", ko: "오늘 CT 검사를 담당할 방사선사입니다.", en: "I am the radiographer who will do your CT scan today." },
@@ -530,21 +559,18 @@ button { touch-action: manipulation; }
     { id: "c8", cat: "common", ko: "탈의실은 저쪽입니다.", en: "The changing room is over there." },
     { id: "c9", cat: "common", ko: "감사합니다.", en: "Thank you." }
   ];
+  /* DATA-END */
 
-  const SEQS = {
-    contrast: {
-      name: "조영 CT",
-      ids: ["g0", "g1", "g2", "a1", "a2", "a3", "a4", "a5", "a7", "p2", "a10", "t1", "t3", "t5", "i1", "i2", "i3", "i4", "i5", "b1", "b2", "b4", "b5", "t10", "t11", "t12", "f1", "i7", "f2", "f4", "f5", "f6", "f7", "f8"]
-    },
-    plain: {
-      name: "비조영 CT",
-      ids: ["g0", "g1", "g2", "a1", "p2", "a10", "t1", "t3", "t5", "b1", "b2", "b4", "b5", "t10", "t11", "t12", "f1", "f2", "f3", "f7", "f8"]
-    }
-  };
+  /* Recorded voice files (audio/<code>.mp3), one per English sentence. Filled in by the build step. */
+  const AUDIO = ["021b82b4", "03c5d83c", "05a07aeb", "0c509532", "0cdeac28", "11c25501", "160a680a", "16d732ae", "1819e8d9", "18888d69", "1ca3bc24", "23a3e9e4", "2714d5ed", "2ac78fd2", "2c378809", "2c727213", "2ec6ff1c", "328e8d01", "3cd49c7e", "44ff61b5", "4d4249f4", "4de94037", "4fafab95", "509ad380", "5a98ad21", "67836f45", "6784cc75", "6d709def", "6da6f12a", "745c2311", "75f019e5", "7dba337a", "7f96c60e", "830af52c", "894079fc", "8c00acd4", "8d531794", "8f3fa8e9", "8fffda7d", "94f86f09", "95552879", "959a473a", "9c6c4252", "a5343dc8", "aadac664", "ad9f204a", "afb6ecad", "b127b39f", "b2e9bee5", "b40401a2", "bb85f615", "bfa3e5e0", "bfdf2a15", "c424b4c8", "c7420b33", "ca160191", "cbe7d64a", "cdf45695", "d0c6c6b4", "d1570387", "d26f50c3", "d3b32291", "d3e94031", "d5ea663c", "dd8473ca", "ddfd011e", "e03f421b", "e0f89032", "e12528c0", "e43bdda0", "ea80e3e0", "efdd8154", "f427d454", "f4bfbf17", "f7e6a509", "f80c3330", "fa18b162", "feb97412", "feff560a"]; /* AUDIO-LIST */
 
   const ANS_KO = { yes: "예", no: "아니요", unsure: "잘 모르겠어요" };
+  const LINE_BY_ID = new Map(SCRIPT_LINES.map((l) => [l.id, l]));
   const BY_ID = new Map(P.map((p) => [p.id, p]));
   const CAT_NAME = new Map(CATS.map((c) => [c.id, c.name]));
+  const SCRIPT_BY_KEY = new Map(SCRIPTS.map((s) => [s.key, s]));
+  const MODES = SCRIPTS.map((s) => s.key).concat(["cat"]);
+  const AUDIO_SET = new Set(AUDIO);
 
   const ICON = {
     speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -567,138 +593,153 @@ button { touch-action: manipulation; }
 
   /* ---------- State ---------- */
   const S = {
-    mode: store.get("ctg.mode", "seq") === "cat" ? "cat" : "seq",
+    mode: MODES.includes(store.get("ctg.mode2", "e-ca")) ? store.get("ctg.mode2", "e-ca") : "e-ca",
+    lastScript: "e-ca",
     cat: store.get("ctg.cat", "greet"),
     query: "",
-    seqKey: store.get("ctg.seq", "contrast") === "plain" ? "plain" : "contrast",
-    seqPos: { contrast: 0, plain: 0 },
-    spoken: { contrast: new Set(), plain: new Set() },
+    pos: {},
+    spoken: {},
     answers: {},
     reply: null,
     current: null,
-    rate: store.get("ctg.rate", "slow") === "normal" ? "normal" : "slow",
-    voiceName: typeof store.get("ctg.voice", "") === "string" ? store.get("ctg.voice", "") : "",
+    rate: store.get("ctg.rate2", "normal") === "slow" ? "slow" : "normal",
     playAll: null
   };
+  SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key] = new Set(); });
   if (!CAT_NAME.has(S.cat)) S.cat = "greet";
+  if (S.mode !== "cat") S.lastScript = S.mode;
 
-  /* ---------- Speech (device voices, works offline) ---------- */
-  const Voice = {
-    synth: ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") ? window.speechSynthesis : null,
-    token: 0,
-    loaded: false
-  };
-
-  function allVoices() {
-    if (!Voice.synth) return [];
-    try { return Voice.synth.getVoices() || []; } catch (e) { return []; }
-  }
-
-  function englishVoices() {
-    return allVoices()
-      .filter((v) => /^en([-_]|$)/i.test(v.lang || ""))
-      .sort((a, b) => {
-        const au = /^en[-_]us/i.test(a.lang) ? 0 : 1;
-        const bu = /^en[-_]us/i.test(b.lang) ? 0 : 1;
-        return au - bu || a.name.localeCompare(b.name);
-      });
-  }
-
-  function autoVoice(list) {
-    if (!list.length) return null;
-    const us = list.filter((v) => /^en[-_]us/i.test(v.lang || ""));
-    const pool = us.length ? us : list;
-    const good = /(Google US English|Samantha|Aria|Jenny|Ava|Allison|Natural|Zira)/i;
-    return pool.find((v) => good.test(v.name)) || pool.find((v) => v.localService) || pool[0];
-  }
-
-  function currentVoice() {
-    const list = englishVoices();
-    if (S.voiceName) {
-      const chosen = list.find((v) => v.name === S.voiceName);
-      if (chosen) return chosen;
+  /* ---------- Voice: recorded files first, device voice as backup ---------- */
+  function fnv1a(text) {
+    const bytes = new TextEncoder().encode(text);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < bytes.length; i++) {
+      h ^= bytes[i];
+      h = Math.imul(h, 0x01000193) >>> 0;
     }
-    return autoVoice(list);
+    return h.toString(16).padStart(8, "0");
+  }
+  function audioFor(text) {
+    const code = fnv1a(text);
+    return AUDIO_SET.has(code) ? "audio/" + code + ".mp3" : null;
   }
 
-  function populateVoices() {
-    const sel = $("voice-pick");
-    const list = englishVoices();
-    const all = allVoices();
-    if (all.length) Voice.loaded = true;
-    sel.textContent = "";
-    const auto = document.createElement("option");
-    auto.value = "";
-    const picked = autoVoice(list);
-    auto.textContent = picked ? "목소리 자동 (" + picked.name + ")" : "목소리 자동 선택";
-    sel.append(auto);
-    list.forEach((v) => {
-      const o = document.createElement("option");
-      o.value = v.name;
-      o.textContent = v.name + " · " + v.lang;
-      sel.append(o);
-    });
-    sel.value = list.some((v) => v.name === S.voiceName) ? S.voiceName : "";
-    sel.disabled = !Voice.synth;
-    const note = $("voice-note");
-    if (!Voice.synth) {
-      note.textContent = "이 기기에서는 음성을 쓸 수 없어요. 환자 화면의 글을 보여 주세요.";
-      note.hidden = false;
-    } else if (Voice.loaded && !list.length) {
-      note.textContent = "이 기기에 영어 음성이 없어요. 기기 설정의 ‘텍스트 음성 변환(TTS)’에서 영어 음성을 설치해 주세요.";
-      note.hidden = false;
-    } else {
-      note.hidden = true;
+  const Player = { audio: null, queue: [], token: 0, rate: 1 };
+  const synth = ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") ? window.speechSynthesis : null;
+
+  function ensureAudio() {
+    if (!Player.audio) {
+      const a = new Audio();
+      a.preload = "auto";
+      try { a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { /* ignore */ }
+      Player.audio = a;
     }
+    return Player.audio;
   }
 
-  if (Voice.synth) {
-    const onVoices = () => populateVoices();
-    try { Voice.synth.addEventListener("voiceschanged", onVoices); }
-    catch (e) { try { Voice.synth.onvoiceschanged = onVoices; } catch (e2) { /* ignore */ } }
-    [300, 1200, 3000].forEach((ms) => setTimeout(populateVoices, ms));
+  function bestDeviceVoice() {
+    if (!synth) return null;
+    let list = [];
+    try { list = synth.getVoices() || []; } catch (e) { list = []; }
+    const en = list.filter((v) => /^en([-_]|$)/i.test(v.lang || ""));
+    if (!en.length) return null;
+    const us = en.filter((v) => /^en[-_]us/i.test(v.lang || ""));
+    const pool = us.length ? us : en;
+    const good = [/\b(Ava|Zoe)\b/i, /\b(Samantha|Allison|Susan)\b/i, /\b(Aria|Jenny|Michelle)\b/i, /Google US English/i, /\bZira\b/i];
+    for (const re of good) {
+      const hit = pool.find((v) => re.test(v.name));
+      if (hit) return hit;
+    }
+    return pool.find((v) => v.localService) || pool[0];
+  }
+
+  function speechText(text) {
+    return text.replace(/\bIV\b/g, "I.V.");
   }
 
   function speak(lines, opts) {
     opts = opts || {};
-    const synth = Voice.synth;
-    if (!synth) { toast("이 기기에서는 음성을 쓸 수 없어요. 환자 화면의 글을 보여 주세요."); return; }
+    stopPlayback();
+    const token = ++Player.token;
     S.playAll = opts.playAll ? new Set(lines.map((l) => l.id)) : null;
-    const rate = typeof opts.rate === "number" ? opts.rate : (S.rate === "slow" ? 0.8 : 0.95);
-    const token = ++Voice.token;
+    Player.queue = lines.slice();
+    Player.rate = typeof opts.rate === "number" ? opts.rate : (S.rate === "slow" ? 0.85 : 1);
+    setOnAir("starting");
+    playIndex(token, 0);
+  }
+
+  function playIndex(token, i) {
+    if (token !== Player.token) return;
+    if (i >= Player.queue.length) { S.playAll = null; setOnAir("idle"); return; }
+    const line = Player.queue[i];
+    const src = audioFor(line.text);
+    if (src) playFile(token, i, line, src);
+    else playDevice(token, i, line);
+  }
+
+  function lineStarted(line) {
+    setOnAir("speaking");
+    if (S.playAll && S.playAll.has(line.id)) showFromPlayAll(line.id);
+  }
+
+  function playFile(token, i, line, src) {
+    const a = ensureAudio();
+    let fell = false;
+    const fallback = () => {
+      if (fell || token !== Player.token) return;
+      fell = true;
+      playDevice(token, i, line);
+    };
+    a.onplaying = () => { if (token === Player.token) lineStarted(line); };
+    a.onended = () => { if (token === Player.token) playIndex(token, i + 1); };
+    a.onerror = fallback;
+    a.src = src;
+    try { a.defaultPlaybackRate = Player.rate; a.playbackRate = Player.rate; } catch (e) { /* ignore */ }
+    let p;
+    try { p = a.play(); } catch (e) { fallback(); return; }
+    if (p && typeof p.catch === "function") {
+      p.catch((err) => {
+        if (token !== Player.token) return;
+        if (err && err.name === "NotAllowedError") {
+          setOnAir("idle");
+          toast("화면을 한 번 누른 뒤 다시 눌러 주세요.");
+          return;
+        }
+        if (err && err.name === "AbortError") return;
+        fallback();
+      });
+    }
+  }
+
+  function playDevice(token, i, line) {
+    if (!synth) {
+      toast("이 기기에서는 음성을 쓸 수 없어요. 환자 화면의 글을 보여 주세요.");
+      playIndex(token, i + 1);
+      return;
+    }
     try { if (synth.speaking || synth.pending) synth.cancel(); } catch (e) { /* ignore */ }
     try { synth.resume(); } catch (e) { /* ignore */ }
-    const v = currentVoice();
-    setOnAir("starting");
-    lines.forEach((line, i) => {
-      const u = new SpeechSynthesisUtterance(line.text);
-      u.lang = v && v.lang ? v.lang : "en-US";
-      if (v) u.voice = v;
-      u.rate = rate;
-      u.onstart = () => {
-        if (token !== Voice.token) return;
-        setOnAir("speaking");
-        if (S.playAll && S.playAll.has(line.id)) showFromPlayAll(line.id);
-      };
-      const done = () => {
-        if (token !== Voice.token) return;
-        if (i === lines.length - 1) { S.playAll = null; setOnAir("idle"); }
-      };
-      u.onend = done;
-      u.onerror = (ev) => {
-        if (token === Voice.token && ev && (ev.error === "not-allowed" || ev.error === "synthesis-unavailable" || ev.error === "language-unavailable" || ev.error === "voice-unavailable")) {
-          toast("음성을 재생하지 못했어요. 화면을 한 번 누른 뒤 다시 시도하거나, 기기 설정에서 영어 음성을 확인해 주세요.");
-        }
-        done();
-      };
-      try { synth.speak(u); } catch (e) { done(); }
-    });
+    const u = new SpeechSynthesisUtterance(speechText(line.text));
+    const v = bestDeviceVoice();
+    u.lang = v && v.lang ? v.lang : "en-US";
+    if (v) u.voice = v;
+    u.rate = Player.rate >= 1 ? 0.95 : Player.rate >= 0.85 ? 0.82 : 0.72;
+    u.pitch = 1.05;
+    u.onstart = () => { if (token === Player.token) lineStarted(line); };
+    u.onend = () => { if (token === Player.token) playIndex(token, i + 1); };
+    u.onerror = () => { if (token === Player.token) playIndex(token, i + 1); };
+    try { synth.speak(u); } catch (e) { playIndex(token, i + 1); }
+  }
+
+  function stopPlayback() {
+    if (Player.audio) { try { Player.audio.pause(); } catch (e) { /* ignore */ } }
+    if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
   }
 
   function stopSpeech() {
-    Voice.token++;
+    Player.token++;
     S.playAll = null;
-    if (Voice.synth) { try { Voice.synth.cancel(); } catch (e) { /* ignore */ } }
+    stopPlayback();
     setOnAir("idle");
   }
 
@@ -715,8 +756,8 @@ button { touch-action: manipulation; }
   }
 
   /* ---------- Helpers ---------- */
-  function makeItem(p, src, ctx) {
-    return { id: p.id, cat: p.cat, ko: p.ko, en: p.en, q: !!p.q, src: src, ctx: ctx };
+  function makeItem(p, src, ctx, scriptKey) {
+    return { id: p.id, cat: p.cat, ko: p.ko, en: p.en, q: !!p.q, src: src, ctx: ctx, script: scriptKey || null };
   }
   function iconEl(name) {
     const span = document.createElement("span");
@@ -779,6 +820,7 @@ button { touch-action: manipulation; }
     $("stage-ctx").textContent = c && c.ctx ? c.ctx : "환자에게 보이는 문장";
     $("stage-en").textContent = c ? c.en : "";
     $("stage-ko").textContent = c ? c.ko : "";
+    $("voice-note").hidden = !c || !!audioFor(c.en);
     renderAnswers($("stage-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
     renderReply();
   }
@@ -788,10 +830,10 @@ button { touch-action: manipulation; }
     $("pt-en").textContent = c ? c.en : "";
     $("pt-ko-line").textContent = c ? c.ko : "";
     renderAnswers($("pt-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
-    const inSeq = !!(c && c.src === "seq");
-    $("pt-prev").hidden = !inSeq;
-    $("pt-next").hidden = !inSeq;
-    if (inSeq) {
+    const inScript = !!(c && c.src === "seq" && c.script === S.lastScript);
+    $("pt-prev").hidden = !inScript;
+    $("pt-next").hidden = !inScript;
+    if (inScript) {
       const i = pos();
       const spoken = spokenSet().has(i);
       $("pt-prev").disabled = i <= 0;
@@ -814,7 +856,7 @@ button { touch-action: manipulation; }
 
   const HELP = {
     repeat: { text: "환자가 다시 들려 달라고 해요.", run: () => speakCurrent() },
-    slow: { text: "환자가 천천히 말해 달라고 해요.", run: () => speakCurrent(0.7) },
+    slow: { text: "환자가 천천히 말해 달라고 해요.", run: () => speakCurrent(0.75) },
     unclear: { text: "환자가 이해하지 못했어요. 천천히 다시 들려주거나 통역을 불러 주세요." },
     unwell: { text: "환자가 몸이 안 좋다고 해요. 바로 확인해 주세요.", alert: true }
   };
@@ -827,22 +869,23 @@ button { touch-action: manipulation; }
     if (h.run) h.run();
   }
 
-  /* ---------- Sequence ---------- */
-  const seqIds = () => SEQS[S.seqKey].ids;
+  /* ---------- Exam scripts ---------- */
+  const script = () => SCRIPT_BY_KEY.get(S.lastScript);
+  const seqIds = () => script().groups.flat();
   const seqLen = () => seqIds().length;
-  const seqItem = (i) => BY_ID.get(seqIds()[i]);
-  const spokenSet = () => S.spoken[S.seqKey];
-  const pos = () => S.seqPos[S.seqKey];
+  const seqItem = (i) => LINE_BY_ID.get(seqIds()[i]);
+  const spokenSet = () => S.spoken[S.lastScript];
+  const pos = () => S.pos[S.lastScript];
 
   function seqCtx(i) {
-    return SEQS[S.seqKey].name + " " + (i + 1) + "/" + seqLen() + " · " + CAT_NAME.get(seqItem(i).cat);
+    return script().title + " · " + (i + 1) + "/" + seqLen();
   }
 
   function goStep(i, doSpeak) {
     if (i < 0 || i >= seqLen()) return;
-    S.seqPos[S.seqKey] = i;
+    S.pos[S.lastScript] = i;
     if (doSpeak) spokenSet().add(i);
-    setCurrent(makeItem(seqItem(i), "seq", seqCtx(i)), { speak: doSpeak });
+    setCurrent(makeItem(seqItem(i), "seq", seqCtx(i), S.lastScript), { speak: doSpeak });
     renderSeq();
   }
 
@@ -852,22 +895,15 @@ button { touch-action: manipulation; }
     else if (i < seqLen() - 1) goStep(i + 1, true);
   }
 
-  function setSeq(key) {
-    if (!SEQS[key] || key === S.seqKey) return;
-    stopSpeech();
-    S.seqKey = key;
-    store.set("ctg.seq", key);
-    goStep(pos(), false);
-  }
-
   function renderSeq() {
-    $("seq-contrast").setAttribute("aria-pressed", String(S.seqKey === "contrast"));
-    $("seq-plain").setAttribute("aria-pressed", String(S.seqKey === "plain"));
+    const s = script();
+    $("seq-title").textContent = s.title;
+    $("seq-sub").textContent = s.sub + " · " + seqLen() + "문장";
     const i = pos();
     const n = seqLen();
     const p = seqItem(i);
     $("step-count").textContent = (i + 1) + " / " + n;
-    $("step-cat").textContent = CAT_NAME.get(p.cat) + (p.q ? " · 예/아니요 질문" : "");
+    $("step-note").textContent = p.q ? "예/아니요 질문" : "";
     $("step-ko").textContent = p.ko;
     $("step-en").textContent = p.en;
     const spoken = spokenSet().has(i);
@@ -884,32 +920,42 @@ button { touch-action: manipulation; }
     const ol = $("steps");
     keepFocus(ol, () => {
       ol.textContent = "";
-      seqIds().forEach((id, j) => {
-        const p = BY_ID.get(id);
-        const li = document.createElement("li");
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "step";
-        b.dataset.key = "s" + j;
-        b.dataset.idx = String(j);
-        const done = spokenSet().has(j);
-        if (done) b.classList.add("done");
-        if (j === pos()) b.setAttribute("aria-current", "step");
-        const n = document.createElement("span");
-        n.className = "n";
-        n.textContent = String(j + 1);
-        const t = document.createElement("span");
-        t.className = "t";
-        t.textContent = p.ko;
-        const end = document.createElement("span");
-        end.className = "end";
-        const a = p.q ? S.answers[p.id] : null;
-        if (a) end.append(tag(ANS_KO[a], "tag-" + a));
-        else if (p.q) end.append(tag("질문", ""));
-        if (done) end.append(iconEl("check"));
-        b.append(n, t, end);
-        li.append(b);
-        ol.append(li);
+      let j = 0;
+      script().groups.forEach((group, gi) => {
+        if (gi > 0) {
+          const d = document.createElement("li");
+          d.className = "divider";
+          d.setAttribute("aria-hidden", "true");
+          ol.append(d);
+        }
+        group.forEach((id) => {
+          const p = LINE_BY_ID.get(id);
+          const idx = j++;
+          const li = document.createElement("li");
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "step";
+          b.dataset.key = "s" + idx;
+          b.dataset.idx = String(idx);
+          const done = spokenSet().has(idx);
+          if (done) b.classList.add("done");
+          if (idx === pos()) b.setAttribute("aria-current", "step");
+          const n = document.createElement("span");
+          n.className = "n";
+          n.textContent = String(idx + 1);
+          const t = document.createElement("span");
+          t.className = "t";
+          t.textContent = p.ko;
+          const end = document.createElement("span");
+          end.className = "end";
+          const a = p.q ? S.answers[p.id] : null;
+          if (a) end.append(tag(ANS_KO[a], "tag-" + a));
+          else if (p.q) end.append(tag("질문", ""));
+          if (done) end.append(iconEl("check"));
+          b.append(n, t, end);
+          li.append(b);
+          ol.append(li);
+        });
       });
     });
   }
@@ -1000,22 +1046,59 @@ button { touch-action: manipulation; }
     if (it) setCurrent(makeItem(it, "cat", "상황별 · " + (CAT_NAME.get(it.cat) || "")));
   }
 
-  /* ---------- Tabs ---------- */
-  const TAB_ORDER = ["seq", "cat"];
-  function renderTabs() {
-    TAB_ORDER.forEach((k) => {
-      const tab = $("tab-" + k);
-      const on = S.mode === k;
-      tab.setAttribute("aria-selected", String(on));
-      tab.tabIndex = on ? 0 : -1;
-      $("panel-" + k).hidden = !on;
+  /* ---------- Exam picker ---------- */
+  function renderNav() {
+    const nav = $("guide-nav");
+    keepFocus(nav, () => {
+      nav.textContent = "";
+      SCRIPTS.forEach((s) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "gtab";
+        b.setAttribute("role", "tab");
+        b.dataset.key = "m-" + s.key;
+        b.dataset.mode = s.key;
+        b.setAttribute("aria-selected", String(S.mode === s.key));
+        b.tabIndex = S.mode === s.key ? 0 : -1;
+        const title = document.createElement("span");
+        title.className = "gtab-title";
+        title.textContent = s.title;
+        const sub = document.createElement("span");
+        sub.className = "gtab-sub";
+        sub.textContent = s.sub + " · " + s.groups.flat().length + "문장";
+        b.append(title, sub);
+        nav.append(b);
+      });
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "gtab";
+      c.setAttribute("role", "tab");
+      c.dataset.key = "m-cat";
+      c.dataset.mode = "cat";
+      c.setAttribute("aria-selected", String(S.mode === "cat"));
+      c.tabIndex = S.mode === "cat" ? 0 : -1;
+      const ct = document.createElement("span");
+      ct.className = "gtab-title ko";
+      ct.textContent = "상황별 문장";
+      const cs = document.createElement("span");
+      cs.className = "gtab-sub";
+      cs.textContent = CATS.length + "개 상황 · " + P.length + "문장";
+      c.append(ct, cs);
+      nav.append(c);
     });
+    $("panel-seq").hidden = S.mode === "cat";
+    $("panel-cat").hidden = S.mode !== "cat";
   }
+
   function setMode(m) {
-    if (!TAB_ORDER.includes(m)) return;
+    if (!MODES.includes(m) || m === S.mode) return;
     S.mode = m;
-    store.set("ctg.mode", m);
-    renderTabs();
+    store.set("ctg.mode2", m);
+    if (m !== "cat") {
+      S.lastScript = m;
+      goStep(pos(), false);
+    }
+    renderNav();
   }
 
   /* ---------- Patient overlay ---------- */
@@ -1097,44 +1180,34 @@ button { touch-action: manipulation; }
     $("rate-slow").setAttribute("aria-pressed", String(S.rate === "slow"));
     $("rate-normal").setAttribute("aria-pressed", String(S.rate !== "slow"));
   }
-  $("rate-slow").addEventListener("click", () => { S.rate = "slow"; store.set("ctg.rate", S.rate); renderRate(); });
-  $("rate-normal").addEventListener("click", () => { S.rate = "normal"; store.set("ctg.rate", S.rate); renderRate(); });
+  $("rate-slow").addEventListener("click", () => { S.rate = "slow"; store.set("ctg.rate2", S.rate); renderRate(); });
+  $("rate-normal").addEventListener("click", () => { S.rate = "normal"; store.set("ctg.rate2", S.rate); renderRate(); });
 
-  $("voice-pick").addEventListener("change", () => {
-    S.voiceName = $("voice-pick").value;
-    store.set("ctg.voice", S.voiceName);
-    stopSpeech();
+  const nav = $("guide-nav");
+  nav.addEventListener("click", (e) => {
+    const t = e.target.closest(".gtab");
+    if (t) setMode(t.dataset.mode);
   });
-
-  const tablist = document.querySelector(".tabs");
-  tablist.addEventListener("click", (e) => {
-    const t = e.target.closest(".tab");
-    if (t) setMode(t.id.slice(4));
-  });
-  tablist.addEventListener("keydown", (e) => {
+  nav.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
     e.stopPropagation();
-    const i = TAB_ORDER.indexOf(S.mode);
-    const next = TAB_ORDER[(i + (e.key === "ArrowRight" ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length];
+    const i = MODES.indexOf(S.mode);
+    const next = MODES[(i + (e.key === "ArrowRight" ? 1 : -1) + MODES.length) % MODES.length];
     setMode(next);
-    $("tab-" + next).focus();
+    const btn = nav.querySelector('[data-mode="' + next + '"]');
+    if (btn) btn.focus();
   });
 
   $("seq-main").addEventListener("click", seqMain);
   $("seq-prev").addEventListener("click", () => goStep(pos() - 1, false));
-  $("seq-contrast").addEventListener("click", () => setSeq("contrast"));
-  $("seq-plain").addEventListener("click", () => setSeq("plain"));
   $("seq-reset").addEventListener("click", () => {
     stopSpeech();
-    S.spoken.contrast.clear();
-    S.spoken.plain.clear();
-    S.seqPos.contrast = 0;
-    S.seqPos.plain = 0;
+    SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key].clear(); });
     S.answers = {};
     goStep(0, false);
     renderList();
-    toast("첫 단계로 돌아가고 환자 응답을 지웠어요.");
+    toast("모든 검사 안내를 첫 문장으로 돌리고 환자 응답을 지웠어요.");
   });
   $("steps").addEventListener("click", (e) => {
     const b = e.target.closest(".step");
@@ -1189,20 +1262,19 @@ button { touch-action: manipulation; }
     const patientOpen = !$("patient").hidden;
     if (e.key === "Escape" && patientOpen) { e.preventDefault(); closePatient(); return; }
     const t = e.target;
-    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
     if (typing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const seqActive = patientOpen ? !!(S.current && S.current.src === "seq") : S.mode === "seq";
-    if (!seqActive) return;
+    const scriptActive = patientOpen ? !!(S.current && S.current.src === "seq") : S.mode !== "cat";
+    if (!scriptActive) return;
     if (e.key === "ArrowRight") { e.preventDefault(); seqMain(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); goStep(pos() - 1, false); }
   });
 
   /* ---------- First render ---------- */
   renderRate();
-  renderTabs();
   renderCat();
-  populateVoices();
   goStep(pos(), false);
+  renderNav();
   setOnAir("idle");
 })();
 </script>
