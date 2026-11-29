@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CT실 영어 안내</title>
+<meta name="description" content="CT 검사 안내 문장을 영어 음성과 큰 글씨로 환자에게 전달하는 방사선사용 앱">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2344C4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1418" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CT 영어안내">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+/* Layout: phrase browser on the left, sticky "what the patient sees" stage on the right; on phones the stage docks to the bottom. The patient view is a full-screen overlay with very large English text. */
+:root {
+  --bg: #F2F5F6;
+  --surface: #FFFFFF;
+  --surface-2: #E7EDEF;
+  --ink: #12222A;
+  --muted: #536570;
+  --line: #D3DCE0;
+  --primary: #2344C4;
+  --primary-ink: #FFFFFF;
+  --primary-soft: #E5EBFC;
+  --onair: #B96500;
+  --onair-soft: #FFF0DB;
+  --yes: #17703F;
+  --yes-soft: #E1F3E8;
+  --no: #B1271B;
+  --no-soft: #FCE7E4;
+  --shadow: 0 1px 2px rgba(18, 34, 42, 0.06), 0 10px 28px rgba(18, 34, 42, 0.08);
+  --shadow-up: 0 -10px 28px rgba(18, 34, 42, 0.12);
+  --font-ui: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+  --font-en: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0C1418;
+    --surface: #132026;
+    --surface-2: #1A2A31;
+    --ink: #E3ECEF;
+    --muted: #94A7B0;
+    --line: #263840;
+    --primary: #8AA2FF;
+    --primary-ink: #0A1124;
+    --primary-soft: #1C2950;
+    --onair: #FFB547;
+    --onair-soft: #3B2A10;
+    --yes: #63D497;
+    --yes-soft: #10301E;
+    --no: #FF8F84;
+    --no-soft: #3C1613;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.3);
+    --shadow-up: 0 -10px 28px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; color: inherit; }
+button { touch-action: manipulation; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(22px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Header */
+.top {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 14px 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line);
+}
+.brand { min-width: 0; }
+.brand h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.brand .lede { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg-btn {
+  border: 0; background: transparent; padding: 7px 14px; border-radius: 999px;
+  font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap;
+}
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.voice-pick select {
+  max-width: 230px; min-height: 36px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14px; cursor: pointer;
+}
+
+.install-tip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px;
+  padding: 10px 12px; border-radius: 12px; background: var(--primary-soft); font-size: 14px;
+}
+.install-tip p { margin: 0; flex: 1 1 240px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+.btn-quiet { background: transparent; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-lg { min-height: 52px; padding: 0 22px; font-size: 16px; }
+.btn-xl { min-height: 60px; padding: 0 26px; font-size: 18px; border-radius: 14px; }
+.btn svg, .ico svg { width: 18px; height: 18px; display: block; flex: none; }
+.ico { display: inline-flex; }
+
+/* Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 18px 0; border-bottom: 1px solid var(--line); }
+.tab {
+  border: 0; background: none; padding: 10px 14px; margin-bottom: -1px;
+  font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+
+/* Two-column layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; align-items: start; }
+.browser { min-width: 0; }
+
+/* Sequence */
+.seq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.step-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; }
+.step-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
+.step-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--primary); letter-spacing: 0.02em; }
+.step-ko { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.45; }
+.step-en { margin: 0; font-family: var(--font-en); font-size: 17px; color: var(--muted); }
+.step-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.hint { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+@media (hover: none) { .hint .keys { display: none; } }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 2px; }
+.step {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink);
+  padding: 8px 10px; border-radius: 10px; cursor: pointer;
+}
+.step:hover { background: var(--surface-2); }
+.step[aria-current="step"] { background: var(--primary-soft); }
+.step .n { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); font-weight: 600; text-align: right; }
+.step .t { font-size: 14.5px; min-width: 0; }
+.step.done .t { color: var(--muted); }
+.step.done .n { color: var(--primary); }
+.step .end { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); }
+
+/* Situations */
+.search input {
+  width: 100%; min-height: 46px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 18px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 13px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.list-head h2 { margin: 0; font-size: 17px; }
+.phrases { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.phrase {
+  width: 100%; min-width: 0; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 3px; align-items: start;
+  padding: 12px 14px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.phrase:hover { border-color: var(--primary); }
+.phrase[aria-current="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.p-ico { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center; background: var(--surface-2); color: var(--primary); }
+.phrase .ko { font-weight: 600; font-size: 15.5px; line-height: 1.45; }
+.phrase .en { font-family: var(--font-en); color: var(--muted); font-size: 14.5px; line-height: 1.4; }
+.empty { padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 14px; }
+.tag {
+  display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.5;
+  padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  letter-spacing: 0.02em; vertical-align: 1px; white-space: nowrap;
+}
+.tag-yes { background: var(--yes-soft); color: var(--yes); }
+.tag-no { background: var(--no-soft); color: var(--no); }
+.tag-unsure { background: var(--surface-2); color: var(--ink); }
+.footnote { margin: 28px 0 0; font-size: 12.5px; color: var(--muted); max-width: 70ch; }
+
+/* Stage: what the patient sees */
+.stage {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 20px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.stage.is-live { border-color: var(--onair); box-shadow: 0 0 0 3px var(--onair-soft), var(--shadow); }
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.stage-label { font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onair {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  font-size: 12.5px; font-weight: 700; color: var(--onair); background: var(--onair-soft);
+  padding: 3px 10px 3px 8px; border-radius: 999px;
+}
+.lamp { width: 9px; height: 9px; border-radius: 50%; background: var(--onair); animation: pulse 1.1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+.stage-en { margin: 0; font-family: var(--font-en); font-size: 26px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.stage-ko { margin: 0; color: var(--muted); font-size: 15px; }
+.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ans {
+  display: grid; gap: 2px; justify-items: center; padding: 10px 6px; cursor: pointer;
+  border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.ans span { font-family: var(--font-en); font-weight: 700; font-size: 18px; }
+.ans small { font-size: 12.5px; color: var(--muted); }
+.ans-yes[aria-pressed="true"] { border-color: var(--yes); background: var(--yes-soft); }
+.ans-no[aria-pressed="true"] { border-color: var(--no); background: var(--no-soft); }
+.ans-unsure[aria-pressed="true"] { border-color: var(--ink); background: var(--surface-2); }
+.reply { margin: 0; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); color: var(--ink); }
+.reply.alert { background: var(--no-soft); color: var(--no); }
+.stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-note { margin: 0; font-size: 13px; color: var(--no); }
+
+/* Patient overlay */
+.patient {
+  position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px));
+}
+.pt-staff { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.pt-ko { margin: 0; flex: 1 1 280px; min-width: 0; font-size: 15px; color: var(--muted); }
+.pt-ko b { color: var(--ink); margin-right: 6px; font-size: 12.5px; letter-spacing: 0.04em; }
+.pt-staff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pt-main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 26px; width: 100%; max-width: 1100px; margin: 0 auto; }
+.pt-en { margin: 0; font-family: var(--font-en); font-weight: 700; font-size: clamp(30px, 5.2vw, 68px); line-height: 1.22; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pt-play { align-self: flex-start; }
+.answers-xl { gap: 12px; }
+.answers-xl .ans { padding: 18px 8px; border-radius: 16px; }
+.answers-xl .ans span { font-size: clamp(22px, 3.4vw, 36px); }
+.answers-xl .ans small { font-size: 14px; }
+.pt-banner { width: 100%; max-width: 1100px; margin: 0 auto; font-size: 18px; padding: 14px 16px; }
+.pt-help { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; max-width: 1100px; margin: 0 auto; }
+.pt-help button {
+  flex: 1 1 170px; min-height: 54px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-family: var(--font-en); font-weight: 700; font-size: 17px;
+}
+.pt-help button:hover { border-color: var(--primary); }
+.pt-help .warn { border-color: var(--no); color: var(--no); }
+
+.toast {
+  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  max-width: min(520px, calc(100% - 32px)); margin: 0;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px;
+  font-size: 14px; font-weight: 500; box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp { animation: none; }
+  .stage { transition: none; }
+}
+
+/* Phones and narrow tablets: stage docks to the bottom */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .wrap { padding-bottom: calc(230px + env(safe-area-inset-bottom, 0px)); }
+  .stage {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
+    border-radius: 18px 18px 0 0; border-width: 1px 0 0; gap: 8px;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    box-shadow: var(--shadow-up);
+  }
+  .stage.is-live { box-shadow: 0 0 0 3px var(--onair-soft), var(--shadow-up); }
+  .stage-en { font-size: 19px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .stage-ko { font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #stage-answers { display: none; }
+  .reply { padding: 6px 10px; font-size: 14px; }
+  .stage-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 14px; }
+  .brand h1 { font-size: 22px; }
+}
+@media (max-width: 520px) {
+  .step-ko { font-size: 18px; }
+  .step-card { padding: 16px; }
+  .answers-xl { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>CT실 영어 안내</h1>
+      <p class="lede">문장을 누르면 영어로 읽어 주고, 환자에게 큰 글씨로 보여 줘요.</p>
+    </div>
+    <div class="settings">
+      <div class="seg" role="group" aria-label="읽는 속도">
+        <button type="button" class="seg-btn" id="rate-slow" aria-pressed="true">천천히</button>
+        <button type="button" class="seg-btn" id="rate-normal" aria-pressed="false">보통 속도</button>
+      </div>
+      <label class="voice-pick" for="voice-pick"><span class="sr">영어 목소리</span>
+        <select id="voice-pick"><option value="">목소리 자동 선택</option></select>
+      </label>
+      <button type="button" class="btn btn-primary" id="install-btn" hidden>앱 설치</button>
+    </div>
+  </header>
+
+  <div class="install-tip" id="ios-tip" hidden>
+    <p>아이폰·아이패드는 Safari 아래쪽 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르면 앱으로 설치돼요.</p>
+    <button type="button" class="btn btn-quiet" id="ios-tip-close">닫기</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="안내 방식">
+    <button type="button" class="tab" role="tab" id="tab-seq" aria-controls="panel-seq" aria-selected="true">순서대로 안내</button>
+    <button type="button" class="tab" role="tab" id="tab-cat" aria-controls="panel-cat" aria-selected="false" tabindex="-1">상황별 문장</button>
+  </nav>
+
+  <div class="layout">
+    <main class="browser">
+      <section id="panel-seq" role="tabpanel" aria-labelledby="tab-seq">
+        <div class="seq-head">
+          <div class="seg" role="group" aria-label="검사 종류">
+            <button type="button" class="seg-btn" id="seq-contrast" aria-pressed="true">조영 CT</button>
+            <button type="button" class="seg-btn" id="seq-plain" aria-pressed="false">비조영 CT</button>
+          </div>
+          <button type="button" class="btn btn-quiet" id="seq-reset">새 환자 시작</button>
+        </div>
+        <div class="step-card">
+          <div class="step-meta"><span class="step-count" id="step-count">1 / 34</span><span id="step-cat">인사·본인 확인</span></div>
+          <p class="step-ko" id="step-ko"></p>
+          <p class="step-en" id="step-en" lang="en"></p>
+          <div class="step-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="seq-main">이 문장 읽기</button>
+            <button type="button" class="btn" id="seq-prev">이전</button>
+          </div>
+          <p class="hint">질문 단계에서는 환자가 ‘환자 화면’의 Yes/No로 답할 수 있어요. <span class="keys">키보드 → 키는 다음 문장, ← 키는 이전 문장이에요.</span></p>
+        </div>
+        <ol class="steps" id="steps" aria-label="안내 순서"></ol>
+      </section>
+
+      <section id="panel-cat" role="tabpanel" aria-labelledby="tab-cat" hidden>
+        <label class="search" for="q"><span class="sr">문장 검색</span>
+          <input id="q" type="search" placeholder="문장 검색 (예: 조영제, 팔, 숨)" autocomplete="off">
+        </label>
+        <div class="chips" id="chips" role="group" aria-label="상황"></div>
+        <div class="list-head">
+          <h2 id="list-title">인사·본인 확인</h2>
+          <button type="button" class="btn btn-quiet" id="play-all">전체 듣기</button>
+        </div>
+        <ul class="phrases" id="phrases"></ul>
+      </section>
+
+      <p class="footnote">일반적인 CT 검사 안내 문장이에요. 금식, 지혈 시간, 대기 시간처럼 병원 지침과 다른 내용이 있으면 병원 지침을 따르세요. 한 번 열어 두면 인터넷이 없어도 쓸 수 있어요.</p>
+    </main>
+
+    <aside class="stage" id="stage" aria-label="환자에게 보이는 문장">
+      <div class="stage-top">
+        <span class="stage-label" id="stage-ctx">환자에게 보이는 문장</span>
+        <span class="onair" id="onair" hidden><span class="lamp" aria-hidden="true"></span><span id="onair-text">읽는 중</span></span>
+      </div>
+      <p class="stage-en" id="stage-en" lang="en"></p>
+      <p class="stage-ko" id="stage-ko"></p>
+      <div class="answers" id="stage-answers" hidden>
+        <button type="button" class="ans ans-yes" data-ans="yes" aria-pressed="false"><span lang="en">Yes</span><small>예</small></button>
+        <button type="button" class="ans ans-no" data-ans="no" aria-pressed="false"><span lang="en">No</span><small>아니요</small></button>
+        <button type="button" class="ans ans-unsure" data-ans="unsure" aria-pressed="false"><span lang="en">Not sure</span><small>잘 모르겠어요</small></button>
+      </div>
+      <p class="reply" id="stage-reply" role="status" hidden></p>
+      <div class="stage-actions">
+        <button type="button" class="btn btn-primary" id="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>다시 듣기</button>
+        <button type="button" class="btn" id="stop" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>정지</button>
+        <button type="button" class="btn" id="open-patient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>환자 화면</button>
+      </div>
+      <p class="voice-note" id="voice-note" hidden></p>
+    </aside>
+  </div>
+</div>
+
+<div class="patient" id="patient" role="dialog" aria-modal="true" aria-label="환자 화면" hidden>
+  <div class="pt-staff">
+    <p class="pt-ko"><b>직원용</b><span id="pt-ko-line"></span></p>
+    <div class="pt-staff-actions">
+      <span class="onair" id="pt-onair" hidden><span class="lamp" aria-hidden="true"></span><span id="pt-onair-text">읽는 중</span></span>
+      <button type="button" class="btn" id="pt-prev">이전</button>
+      <button type="button" class="btn" id="pt-next">다음 문장</button>
+      <button type="button" class="btn" id="pt-stop" disabled>정지</button>
+      <button type="button" class="btn" id="pt-close">닫기</button>
+    </div>
+  </div>
+  <div class="pt-main">
+    <p class="pt-en" id="pt-en" lang="en"></p>
+    <button type="button" class="btn btn-primary btn-xl pt-play" id="pt-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span lang="en">Play again</span> · 다시 듣기</button>
+    <div class="answers answers-xl" id="pt-answers" hidden>
+      <button type="button" class="ans ans-yes" data-ans="yes" aria-pressed="false"><span lang="en">Yes</span><small>예</small></button>
+      <button type="button" class="ans ans-no" data-ans="no" aria-pressed="false"><span lang="en">No</span><small>아니요</small></button>
+      <button type="button" class="ans ans-unsure" data-ans="unsure" aria-pressed="false"><span lang="en">Not sure</span><small>잘 모르겠어요</small></button>
+    </div>
+  </div>
+  <p class="reply pt-banner" id="pt-banner" role="status" hidden></p>
+  <div class="pt-help" lang="en">
+    <button type="button" data-help="repeat">Please repeat</button>
+    <button type="button" data-help="slow">Slower, please</button>
+    <button type="button" data-help="unclear">I don't understand</button>
+    <button type="button" data-help="unwell" class="warn">I feel unwell</button>
+  </div>
+</div>
+
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- Content ---------- */
+  const CATS = [
+    { id: "greet", name: "인사·본인 확인" },
+    { id: "ask", name: "검사 전 질문" },
+    { id: "prep", name: "검사 준비" },
+    { id: "table", name: "테이블·자세" },
+    { id: "iv", name: "혈관 주사·조영제" },
+    { id: "breath", name: "호흡" },
+    { id: "after", name: "검사 후" },
+    { id: "common", name: "자주 쓰는 말" }
+  ];
+
+  const P = [
+    { id: "g0", cat: "greet", ko: "영어가 서툴러서 이 앱으로 안내해 드릴게요.", en: "Hello. My English is limited, so I will use this app to guide you." },
+    { id: "g1", cat: "greet", ko: "오늘 CT 검사를 담당할 방사선사입니다.", en: "I am the radiographer who will do your CT scan today." },
+    { id: "g2", cat: "greet", ko: "성함과 생년월일을 말씀해 주세요.", en: "Please tell me your full name and date of birth." },
+    { id: "g3", cat: "greet", ko: "환자 팔찌를 보여 주세요.", en: "May I see your patient wristband, please?" },
+    { id: "g4", cat: "greet", ko: "검사는 몇 분이면 끝나요.", en: "The scan itself only takes a few minutes." },
+    { id: "g5", cat: "greet", ko: "이해가 안 되면 말씀해 주세요. 다시 들려 드릴게요.", en: "If anything is unclear, please tell me. I will play it again." },
+    { id: "g6", cat: "greet", ko: "통역을 도와줄 분을 불러 드릴게요.", en: "I will call someone to help us with interpretation." },
+
+    { id: "a1", cat: "ask", q: true, ko: "임신 중이거나 임신 가능성이 있나요?", en: "Are you pregnant, or is there any chance you could be pregnant?" },
+    { id: "a2", cat: "ask", q: true, ko: "예전에 조영제 주사를 맞고 부작용이 있었던 적이 있나요?", en: "Have you ever had a reaction to CT contrast dye?" },
+    { id: "a3", cat: "ask", q: true, ko: "약이나 음식에 알레르기가 있나요?", en: "Do you have any allergies to medicine or food?" },
+    { id: "a4", cat: "ask", q: true, ko: "천식이 있나요?", en: "Do you have asthma?" },
+    { id: "a5", cat: "ask", q: true, ko: "콩팥(신장) 질환이 있나요?", en: "Do you have any kidney problems?" },
+    { id: "a6", cat: "ask", q: true, ko: "당뇨병이 있나요?", en: "Do you have diabetes?" },
+    { id: "a7", cat: "ask", q: true, ko: "메트포르민 같은 당뇨약을 드시나요?", en: "Do you take any diabetes medicine, such as metformin?" },
+    { id: "a8", cat: "ask", q: true, ko: "갑상선 질환이 있나요?", en: "Do you have any thyroid problems?" },
+    { id: "a9", cat: "ask", q: true, ko: "안내받은 대로 금식하셨나요?", en: "Did you stop eating before the scan, as instructed?" },
+    { id: "a10", cat: "ask", q: true, ko: "몸에 금속이 남아 있나요?", en: "Is there anything metal left on your body?" },
+    { id: "a11", cat: "ask", q: true, ko: "지금 몸 상태는 괜찮으세요?", en: "Are you feeling okay right now?" },
+
+    { id: "p1", cat: "prep", ko: "탈의실에서 검사복으로 갈아입어 주세요.", en: "Please change into a hospital gown in the changing room." },
+    { id: "p2", cat: "prep", ko: "목걸이, 귀걸이, 머리핀, 안경 같은 금속은 모두 빼 주세요.", en: "Please remove all metal items, such as necklaces, earrings, hairpins, and glasses." },
+    { id: "p3", cat: "prep", ko: "속옷에 금속(와이어)이 있으면 벗어 주세요.", en: "If your underwear has metal parts, such as an underwire, please take it off." },
+    { id: "p4", cat: "prep", ko: "틀니나 보청기가 있으면 빼 주세요.", en: "If you wear dentures or hearing aids, please take them out." },
+    { id: "p5", cat: "prep", ko: "휴대폰, 지갑, 열쇠는 이 바구니에 넣어 주세요.", en: "Please put your phone, wallet, and keys in this basket." },
+    { id: "p6", cat: "prep", ko: "검사 전에 화장실에 다녀오세요.", en: "Please use the restroom before the scan." },
+    { id: "p7", cat: "prep", ko: "이 물을 천천히 다 마셔 주세요.", en: "Please drink all of this water slowly." },
+    { id: "p8", cat: "prep", ko: "보호자분은 밖에서 기다려 주세요.", en: "Could your companion please wait outside?" },
+
+    { id: "t1", cat: "table", ko: "검사 테이블에 천장을 보고 누워 주세요.", en: "Please lie down on the table, on your back." },
+    { id: "t2", cat: "table", ko: "엎드려 누워 주세요.", en: "Please lie on your stomach." },
+    { id: "t3", cat: "table", ko: "머리를 이쪽에 두고 누워 주세요.", en: "Please lie down with your head on this side." },
+    { id: "t4", cat: "table", ko: "발을 이쪽에 두고 누워 주세요.", en: "Please lie down with your feet on this side." },
+    { id: "t5", cat: "table", ko: "양팔을 머리 위로 올려 주세요.", en: "Please raise both arms above your head." },
+    { id: "t6", cat: "table", ko: "팔은 몸 옆에 편하게 내려 주세요.", en: "Please rest your arms at your sides." },
+    { id: "t7", cat: "table", ko: "조금 위로 올라와 주세요.", en: "Please move up a little." },
+    { id: "t8", cat: "table", ko: "조금 아래로 내려가 주세요.", en: "Please move down a little." },
+    { id: "t9", cat: "table", ko: "턱을 살짝 당겨 주세요.", en: "Please tuck your chin in a little." },
+    { id: "t10", cat: "table", ko: "검사 중에는 움직이지 마세요.", en: "Please stay still and do not move during the scan." },
+    { id: "t11", cat: "table", ko: "테이블이 기계 안으로 움직입니다.", en: "The table will now move into the scanner." },
+    { id: "t12", cat: "table", ko: "저는 옆방에 있지만 계속 보고 듣고 있어요. 불편하면 손을 들어 주세요.", en: "I will be in the next room, but I can see and hear you. If you feel uncomfortable, please raise your hand." },
+    { id: "t13", cat: "table", ko: "기계에서 소리가 나도 정상이에요.", en: "The machine will make some noise. This is normal." },
+
+    { id: "i1", cat: "iv", ko: "조영제를 넣기 위해 팔에 혈관 주사를 놓겠습니다.", en: "We will put an IV line in your arm for the contrast dye." },
+    { id: "i2", cat: "iv", ko: "조영제를 넣기 전에 식염수로 혈관 주사가 잘 들어가는지 한 번 테스트하겠습니다. 팔이 시원하게 느껴질 수 있어요.", en: "Before the contrast dye, we will test your IV once with saline, which is salt water. Your arm may feel cool." },
+    { id: "i3", cat: "iv", ko: "주사 부위가 아프거나 붓거나 따가우면 바로 말씀해 주세요.", en: "If the injection site hurts, swells, or stings, please tell us right away." },
+    { id: "i4", cat: "iv", ko: "조영제가 들어가면 몸이 뜨겁거나, 입에서 쇠 맛이 나거나, 소변이 나오는 느낌이 들 수 있어요. 정상이고 금방 사라져요.", en: "When the contrast dye goes in, you may feel warm all over, notice a metal taste, or feel like you are passing urine. This is normal and goes away quickly." },
+    { id: "i5", cat: "iv", ko: "가렵거나, 숨이 차거나, 메스껍거나, 몸이 이상하면 바로 말씀해 주세요.", en: "If you feel itchy, short of breath, sick to your stomach, or unwell, please tell us right away." },
+    { id: "i6", cat: "iv", ko: "지금 조영제가 들어갑니다.", en: "The contrast dye is going in now." },
+    { id: "i7", cat: "iv", ko: "주사 바늘을 빼겠습니다. 이 부위를 5분 동안 꾹 눌러 주시고 문지르지 마세요.", en: "We will remove the IV now. Please press firmly on this spot for 5 minutes, and do not rub it." },
+
+    { id: "b1", cat: "breath", ko: "숨 참는 연습을 한 번 해 볼게요.", en: "Let's practice holding your breath once." },
+    { id: "b2", cat: "breath", ko: "숨을 크게 들이마시고 참으세요.", en: "Take a deep breath in, and hold it." },
+    { id: "b3", cat: "breath", ko: "숨을 내쉬고 참으세요.", en: "Breathe out, and hold your breath." },
+    { id: "b4", cat: "breath", ko: "이제 편하게 숨 쉬세요.", en: "You can breathe normally now." },
+    { id: "b5", cat: "breath", ko: "검사 중에는 기계에서 호흡 안내가 나와요. 안내에 따라 주세요.", en: "During the scan, you will hear breathing instructions from the machine. Please follow them." },
+    { id: "b6", cat: "breath", ko: "침을 삼키지 마세요.", en: "Please do not swallow." },
+
+    { id: "f1", cat: "after", ko: "검사가 끝났습니다. 영상을 확인하는 동안 잠시만 기다려 주세요.", en: "The scan is finished. Please wait a moment while I check the images." },
+    { id: "f2", cat: "after", ko: "천천히 일어나 앉으세요.", en: "Please sit up slowly." },
+    { id: "f3", cat: "after", ko: "옷을 갈아입으셔도 됩니다.", en: "You can change back into your clothes now." },
+    { id: "f4", cat: "after", ko: "오늘 물을 충분히 드세요. 의사가 물을 줄이라고 했다면 그 지시를 따르세요.", en: "Please drink plenty of water today to help clear the contrast dye, unless your doctor told you to limit fluids." },
+    { id: "f5", cat: "after", ko: "나중에라도 두드러기, 가려움, 붓기가 생기면 병원에 연락하거나 응급실로 오세요.", en: "If you get a rash, itching, or swelling later, please contact the hospital or go to the emergency room." },
+    { id: "f6", cat: "after", ko: "대기실에서 잠시 쉬었다 가세요.", en: "Please rest in the waiting area for a little while before you leave." },
+    { id: "f7", cat: "after", ko: "결과는 진료과 의사 선생님이 설명해 드릴 거예요.", en: "Your doctor will explain the results to you." },
+    { id: "f8", cat: "after", ko: "수고하셨습니다. 이제 가셔도 됩니다.", en: "Thank you. You may go now." },
+
+    { id: "c1", cat: "common", ko: "잠시만 기다려 주세요.", en: "Please wait a moment." },
+    { id: "c2", cat: "common", ko: "이쪽으로 오세요.", en: "Please come this way." },
+    { id: "c3", cat: "common", q: true, ko: "괜찮으세요?", en: "Are you okay?" },
+    { id: "c4", cat: "common", ko: "잘하고 계세요.", en: "You are doing great." },
+    { id: "c5", cat: "common", ko: "거의 끝났어요.", en: "We are almost done." },
+    { id: "c6", cat: "common", ko: "다시 한 번 해 볼게요.", en: "Let's try that once more." },
+    { id: "c7", cat: "common", ko: "기다리게 해서 죄송합니다.", en: "Sorry to keep you waiting." },
+    { id: "c8", cat: "common", ko: "탈의실은 저쪽입니다.", en: "The changing room is over there." },
+    { id: "c9", cat: "common", ko: "감사합니다.", en: "Thank you." }
+  ];
+
+  const SEQS = {
+    contrast: {
+      name: "조영 CT",
+      ids: ["g0", "g1", "g2", "a1", "a2", "a3", "a4", "a5", "a7", "p2", "a10", "t1", "t3", "t5", "i1", "i2", "i3", "i4", "i5", "b1", "b2", "b4", "b5", "t10", "t11", "t12", "f1", "i7", "f2", "f4", "f5", "f6", "f7", "f8"]
+    },
+    plain: {
+      name: "비조영 CT",
+      ids: ["g0", "g1", "g2", "a1", "p2", "a10", "t1", "t3", "t5", "b1", "b2", "b4", "b5", "t10", "t11", "t12", "f1", "f2", "f3", "f7", "f8"]
+    }
+  };
+
+  const ANS_KO = { yes: "예", no: "아니요", unsure: "잘 모르겠어요" };
+  const BY_ID = new Map(P.map((p) => [p.id, p]));
+  const CAT_NAME = new Map(CATS.map((c) => [c.id, c.name]));
+
+  const ICON = {
+    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+
+  /* ---------- Storage (this device only) ---------- */
+  const store = {
+    get(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw == null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
+    }
+  };
+
+  /* ---------- State ---------- */
+  const S = {
+    mode: store.get("ctg.mode", "seq") === "cat" ? "cat" : "seq",
+    cat: store.get("ctg.cat", "greet"),
+    query: "",
+    seqKey: store.get("ctg.seq", "contrast") === "plain" ? "plain" : "contrast",
+    seqPos: { contrast: 0, plain: 0 },
+    spoken: { contrast: new Set(), plain: new Set() },
+    answers: {},
+    reply: null,
+    current: null,
+    rate: store.get("ctg.rate", "slow") === "normal" ? "normal" : "slow",
+    voiceName: typeof store.get("ctg.voice", "") === "string" ? store.get("ctg.voice", "") : "",
+    playAll: null
+  };
+  if (!CAT_NAME.has(S.cat)) S.cat = "greet";
+
+  /* ---------- Speech (device voices, works offline) ---------- */
+  const Voice = {
+    synth: ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") ? window.speechSynthesis : null,
+    token: 0,
+    loaded: false
+  };
+
+  function allVoices() {
+    if (!Voice.synth) return [];
+    try { return Voice.synth.getVoices() || []; } catch (e) { return []; }
+  }
+
+  function englishVoices() {
+    return allVoices()
+      .filter((v) => /^en([-_]|$)/i.test(v.lang || ""))
+      .sort((a, b) => {
+        const au = /^en[-_]us/i.test(a.lang) ? 0 : 1;
+        const bu = /^en[-_]us/i.test(b.lang) ? 0 : 1;
+        return au - bu || a.name.localeCompare(b.name);
+      });
+  }
+
+  function autoVoice(list) {
+    if (!list.length) return null;
+    const us = list.filter((v) => /^en[-_]us/i.test(v.lang || ""));
+    const pool = us.length ? us : list;
+    const good = /(Google US English|Samantha|Aria|Jenny|Ava|Allison|Natural|Zira)/i;
+    return pool.find((v) => good.test(v.name)) || pool.find((v) => v.localService) || pool[0];
+  }
+
+  function currentVoice() {
+    const list = englishVoices();
+    if (S.voiceName) {
+      const chosen = list.find((v) => v.name === S.voiceName);
+      if (chosen) return chosen;
+    }
+    return autoVoice(list);
+  }
+
+  function populateVoices() {
+    const sel = $("voice-pick");
+    const list = englishVoices();
+    const all = allVoices();
+    if (all.length) Voice.loaded = true;
+    sel.textContent = "";
+    const auto = document.createElement("option");
+    auto.value = "";
+    const picked = autoVoice(list);
+    auto.textContent = picked ? "목소리 자동 (" + picked.name + ")" : "목소리 자동 선택";
+    sel.append(auto);
+    list.forEach((v) => {
+      const o = document.createElement("option");
+      o.value = v.name;
+      o.textContent = v.name + " · " + v.lang;
+      sel.append(o);
+    });
+    sel.value = list.some((v) => v.name === S.voiceName) ? S.voiceName : "";
+    sel.disabled = !Voice.synth;
+    const note = $("voice-note");
+    if (!Voice.synth) {
+      note.textContent = "이 기기에서는 음성을 쓸 수 없어요. 환자 화면의 글을 보여 주세요.";
+      note.hidden = false;
+    } else if (Voice.loaded && !list.length) {
+      note.textContent = "이 기기에 영어 음성이 없어요. 기기 설정의 ‘텍스트 음성 변환(TTS)’에서 영어 음성을 설치해 주세요.";
+      note.hidden = false;
+    } else {
+      note.hidden = true;
+    }
+  }
+
+  if (Voice.synth) {
+    const onVoices = () => populateVoices();
+    try { Voice.synth.addEventListener("voiceschanged", onVoices); }
+    catch (e) { try { Voice.synth.onvoiceschanged = onVoices; } catch (e2) { /* ignore */ } }
+    [300, 1200, 3000].forEach((ms) => setTimeout(populateVoices, ms));
+  }
+
+  function speak(lines, opts) {
+    opts = opts || {};
+    const synth = Voice.synth;
+    if (!synth) { toast("이 기기에서는 음성을 쓸 수 없어요. 환자 화면의 글을 보여 주세요."); return; }
+    S.playAll = opts.playAll ? new Set(lines.map((l) => l.id)) : null;
+    const rate = typeof opts.rate === "number" ? opts.rate : (S.rate === "slow" ? 0.8 : 0.95);
+    const token = ++Voice.token;
+    try { if (synth.speaking || synth.pending) synth.cancel(); } catch (e) { /* ignore */ }
+    try { synth.resume(); } catch (e) { /* ignore */ }
+    const v = currentVoice();
+    setOnAir("starting");
+    lines.forEach((line, i) => {
+      const u = new SpeechSynthesisUtterance(line.text);
+      u.lang = v && v.lang ? v.lang : "en-US";
+      if (v) u.voice = v;
+      u.rate = rate;
+      u.onstart = () => {
+        if (token !== Voice.token) return;
+        setOnAir("speaking");
+        if (S.playAll && S.playAll.has(line.id)) showFromPlayAll(line.id);
+      };
+      const done = () => {
+        if (token !== Voice.token) return;
+        if (i === lines.length - 1) { S.playAll = null; setOnAir("idle"); }
+      };
+      u.onend = done;
+      u.onerror = (ev) => {
+        if (token === Voice.token && ev && (ev.error === "not-allowed" || ev.error === "synthesis-unavailable" || ev.error === "language-unavailable" || ev.error === "voice-unavailable")) {
+          toast("음성을 재생하지 못했어요. 화면을 한 번 누른 뒤 다시 시도하거나, 기기 설정에서 영어 음성을 확인해 주세요.");
+        }
+        done();
+      };
+      try { synth.speak(u); } catch (e) { done(); }
+    });
+  }
+
+  function stopSpeech() {
+    Voice.token++;
+    S.playAll = null;
+    if (Voice.synth) { try { Voice.synth.cancel(); } catch (e) { /* ignore */ } }
+    setOnAir("idle");
+  }
+
+  function setOnAir(state) {
+    const on = state !== "idle";
+    const label = state === "starting" ? "준비 중" : "읽는 중";
+    $("onair").hidden = !on;
+    $("pt-onair").hidden = !on;
+    $("onair-text").textContent = label;
+    $("pt-onair-text").textContent = label;
+    $("stop").disabled = !on;
+    $("pt-stop").disabled = !on;
+    $("stage").classList.toggle("is-live", on);
+  }
+
+  /* ---------- Helpers ---------- */
+  function makeItem(p, src, ctx) {
+    return { id: p.id, cat: p.cat, ko: p.ko, en: p.en, q: !!p.q, src: src, ctx: ctx };
+  }
+  function iconEl(name) {
+    const span = document.createElement("span");
+    span.className = "ico";
+    span.innerHTML = ICON[name];
+    return span;
+  }
+  function tag(text, cls) {
+    const s = document.createElement("span");
+    s.className = "tag" + (cls ? " " + cls : "");
+    s.textContent = text;
+    return s;
+  }
+  function keepFocus(container, fn) {
+    const active = document.activeElement;
+    const key = active && container.contains(active) && active.dataset ? active.dataset.key : null;
+    fn();
+    if (key) {
+      const el = Array.from(container.querySelectorAll("[data-key]")).find((x) => x.dataset.key === key);
+      if (el) el.focus();
+    }
+  }
+
+  /* ---------- Current phrase ---------- */
+  function setCurrent(item, opts) {
+    opts = opts || {};
+    S.current = item;
+    S.reply = null;
+    renderStage();
+    renderPatient();
+    markListCurrent();
+    if (opts.speak) speak([{ text: item.en, id: item.id }]);
+  }
+
+  function speakCurrent(rate) {
+    const c = S.current;
+    if (!c) return;
+    speak([{ text: c.en, id: c.id }], typeof rate === "number" ? { rate: rate } : {});
+  }
+
+  function renderAnswers(box, show, ans) {
+    box.hidden = !show;
+    box.querySelectorAll(".ans").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ans === ans)));
+  }
+
+  function renderReply() {
+    const c = S.current;
+    let r = S.reply;
+    if (!r && c && c.q && S.answers[c.id]) r = { text: "환자 응답: " + ANS_KO[S.answers[c.id]], alert: false };
+    ["stage-reply", "pt-banner"].forEach((id) => {
+      const el = $(id);
+      el.hidden = !r;
+      el.textContent = r ? r.text : "";
+      el.classList.toggle("alert", !!(r && r.alert));
+    });
+  }
+
+  function renderStage() {
+    const c = S.current;
+    $("stage-ctx").textContent = c && c.ctx ? c.ctx : "환자에게 보이는 문장";
+    $("stage-en").textContent = c ? c.en : "";
+    $("stage-ko").textContent = c ? c.ko : "";
+    renderAnswers($("stage-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
+    renderReply();
+  }
+
+  function renderPatient() {
+    const c = S.current;
+    $("pt-en").textContent = c ? c.en : "";
+    $("pt-ko-line").textContent = c ? c.ko : "";
+    renderAnswers($("pt-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
+    const inSeq = !!(c && c.src === "seq");
+    $("pt-prev").hidden = !inSeq;
+    $("pt-next").hidden = !inSeq;
+    if (inSeq) {
+      const i = pos();
+      const spoken = spokenSet().has(i);
+      $("pt-prev").disabled = i <= 0;
+      $("pt-next").disabled = spoken && i >= seqLen() - 1;
+      $("pt-next").textContent = spoken ? "다음 문장" : "이 문장 읽기";
+    }
+    renderReply();
+  }
+
+  function recordAnswer(ans) {
+    const c = S.current;
+    if (!c || !c.q || !ANS_KO[ans]) return;
+    S.answers[c.id] = ans;
+    S.reply = null;
+    renderStage();
+    renderPatient();
+    renderSeqList();
+    renderList();
+  }
+
+  const HELP = {
+    repeat: { text: "환자가 다시 들려 달라고 해요.", run: () => speakCurrent() },
+    slow: { text: "환자가 천천히 말해 달라고 해요.", run: () => speakCurrent(0.7) },
+    unclear: { text: "환자가 이해하지 못했어요. 천천히 다시 들려주거나 통역을 불러 주세요." },
+    unwell: { text: "환자가 몸이 안 좋다고 해요. 바로 확인해 주세요.", alert: true }
+  };
+
+  function onHelp(kind) {
+    const h = HELP[kind];
+    if (!h) return;
+    S.reply = { text: h.text, alert: !!h.alert };
+    renderReply();
+    if (h.run) h.run();
+  }
+
+  /* ---------- Sequence ---------- */
+  const seqIds = () => SEQS[S.seqKey].ids;
+  const seqLen = () => seqIds().length;
+  const seqItem = (i) => BY_ID.get(seqIds()[i]);
+  const spokenSet = () => S.spoken[S.seqKey];
+  const pos = () => S.seqPos[S.seqKey];
+
+  function seqCtx(i) {
+    return SEQS[S.seqKey].name + " " + (i + 1) + "/" + seqLen() + " · " + CAT_NAME.get(seqItem(i).cat);
+  }
+
+  function goStep(i, doSpeak) {
+    if (i < 0 || i >= seqLen()) return;
+    S.seqPos[S.seqKey] = i;
+    if (doSpeak) spokenSet().add(i);
+    setCurrent(makeItem(seqItem(i), "seq", seqCtx(i)), { speak: doSpeak });
+    renderSeq();
+  }
+
+  function seqMain() {
+    const i = pos();
+    if (!spokenSet().has(i)) goStep(i, true);
+    else if (i < seqLen() - 1) goStep(i + 1, true);
+  }
+
+  function setSeq(key) {
+    if (!SEQS[key] || key === S.seqKey) return;
+    stopSpeech();
+    S.seqKey = key;
+    store.set("ctg.seq", key);
+    goStep(pos(), false);
+  }
+
+  function renderSeq() {
+    $("seq-contrast").setAttribute("aria-pressed", String(S.seqKey === "contrast"));
+    $("seq-plain").setAttribute("aria-pressed", String(S.seqKey === "plain"));
+    const i = pos();
+    const n = seqLen();
+    const p = seqItem(i);
+    $("step-count").textContent = (i + 1) + " / " + n;
+    $("step-cat").textContent = CAT_NAME.get(p.cat) + (p.q ? " · 예/아니요 질문" : "");
+    $("step-ko").textContent = p.ko;
+    $("step-en").textContent = p.en;
+    const spoken = spokenSet().has(i);
+    const last = i >= n - 1;
+    const main = $("seq-main");
+    main.disabled = spoken && last;
+    main.textContent = "";
+    main.append(iconEl(spoken ? "next" : "speaker"), document.createTextNode(spoken ? (last ? "마지막 문장이에요" : "다음 문장 읽기") : "이 문장 읽기"));
+    $("seq-prev").disabled = i <= 0;
+    renderSeqList();
+  }
+
+  function renderSeqList() {
+    const ol = $("steps");
+    keepFocus(ol, () => {
+      ol.textContent = "";
+      seqIds().forEach((id, j) => {
+        const p = BY_ID.get(id);
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "step";
+        b.dataset.key = "s" + j;
+        b.dataset.idx = String(j);
+        const done = spokenSet().has(j);
+        if (done) b.classList.add("done");
+        if (j === pos()) b.setAttribute("aria-current", "step");
+        const n = document.createElement("span");
+        n.className = "n";
+        n.textContent = String(j + 1);
+        const t = document.createElement("span");
+        t.className = "t";
+        t.textContent = p.ko;
+        const end = document.createElement("span");
+        end.className = "end";
+        const a = p.q ? S.answers[p.id] : null;
+        if (a) end.append(tag(ANS_KO[a], "tag-" + a));
+        else if (p.q) end.append(tag("질문", ""));
+        if (done) end.append(iconEl("check"));
+        b.append(n, t, end);
+        li.append(b);
+        ol.append(li);
+      });
+    });
+  }
+
+  /* ---------- Situations ---------- */
+  function renderChips() {
+    const box = $("chips");
+    keepFocus(box, () => {
+      box.textContent = "";
+      CATS.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.dataset.key = "c-" + c.id;
+        b.dataset.cat = c.id;
+        b.setAttribute("aria-pressed", String(!S.query.trim() && S.cat === c.id));
+        b.textContent = c.name;
+        box.append(b);
+      });
+    });
+  }
+
+  function currentList() {
+    const q = S.query.trim().toLowerCase();
+    if (q) return P.filter((p) => (p.ko + " " + p.en).toLowerCase().includes(q));
+    return P.filter((p) => p.cat === S.cat);
+  }
+
+  function renderList() {
+    const q = S.query.trim();
+    const items = currentList();
+    $("list-title").textContent = q ? "검색 결과 " + items.length + "개" : CAT_NAME.get(S.cat);
+    $("play-all").hidden = !!q || S.cat === "ask" || items.length < 2;
+    const ul = $("phrases");
+    keepFocus(ul, () => {
+      ul.textContent = "";
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = "맞는 문장이 없어요. 다른 낱말로 찾아보세요.";
+        ul.append(li);
+        return;
+      }
+      items.forEach((p) => {
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "phrase";
+        b.dataset.key = "p-" + p.id;
+        b.dataset.id = p.id;
+        if (S.current && S.current.id === p.id) b.setAttribute("aria-current", "true");
+        const ico = iconEl("speaker");
+        ico.classList.add("p-ico");
+        const ko = document.createElement("span");
+        ko.className = "ko";
+        ko.textContent = p.ko;
+        if (p.q) {
+          const a = S.answers[p.id];
+          ko.append(" ", a ? tag(ANS_KO[a], "tag-" + a) : tag("예/아니요 질문", ""));
+        }
+        const en = document.createElement("span");
+        en.className = "en";
+        en.lang = "en";
+        en.textContent = p.en;
+        b.append(ico, ko, en);
+        li.append(b);
+        ul.append(li);
+      });
+    });
+  }
+
+  function renderCat() { renderChips(); renderList(); }
+
+  function markListCurrent() {
+    const id = S.current ? S.current.id : null;
+    document.querySelectorAll("#phrases .phrase").forEach((b) => {
+      if (b.dataset.id === id) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    });
+  }
+
+  function catCtx(item) {
+    return (S.query.trim() ? "검색 · " : "상황별 · ") + (CAT_NAME.get(item.cat) || "");
+  }
+
+  function showFromPlayAll(id) {
+    const it = BY_ID.get(id);
+    if (it) setCurrent(makeItem(it, "cat", "상황별 · " + (CAT_NAME.get(it.cat) || "")));
+  }
+
+  /* ---------- Tabs ---------- */
+  const TAB_ORDER = ["seq", "cat"];
+  function renderTabs() {
+    TAB_ORDER.forEach((k) => {
+      const tab = $("tab-" + k);
+      const on = S.mode === k;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $("panel-" + k).hidden = !on;
+    });
+  }
+  function setMode(m) {
+    if (!TAB_ORDER.includes(m)) return;
+    S.mode = m;
+    store.set("ctg.mode", m);
+    renderTabs();
+  }
+
+  /* ---------- Patient overlay ---------- */
+  let wakeLock = null;
+  function lockScreen() {
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        navigator.wakeLock.request("screen").then((l) => { wakeLock = l; }, () => {});
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function unlockScreen() {
+    try { if (wakeLock) wakeLock.release().catch(() => {}); } catch (e) { /* ignore */ }
+    wakeLock = null;
+  }
+  function openPatient() {
+    renderPatient();
+    $("patient").hidden = false;
+    document.body.style.overflow = "hidden";
+    lockScreen();
+    $("pt-play").focus();
+  }
+  function closePatient() {
+    $("patient").hidden = true;
+    document.body.style.overflow = "";
+    unlockScreen();
+    $("open-patient").focus();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !$("patient").hidden) lockScreen();
+    if (document.hidden) stopSpeech();
+  });
+
+  /* ---------- Toast ---------- */
+  let toastTimer = 0;
+  function toast(message) {
+    const el = $("toast");
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3600);
+  }
+
+  /* ---------- Install ---------- */
+  const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  let installEvent = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e;
+    $("install-btn").hidden = false;
+  });
+  $("install-btn").addEventListener("click", () => {
+    if (!installEvent) return;
+    const ev = installEvent;
+    installEvent = null;
+    $("install-btn").hidden = true;
+    try { ev.prompt(); } catch (e) { /* ignore */ }
+  });
+  window.addEventListener("appinstalled", () => {
+    $("install-btn").hidden = true;
+    toast("앱을 설치했어요. 앱 목록에서 열 수 있어요.");
+  });
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (isIOS && !standalone && !store.get("ctg.iosTipClosed", false)) $("ios-tip").hidden = false;
+  $("ios-tip-close").addEventListener("click", () => {
+    $("ios-tip").hidden = true;
+    store.set("ctg.iosTipClosed", true);
+  });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => { /* offline cache unavailable */ });
+    });
+  }
+
+  /* ---------- Events ---------- */
+  function renderRate() {
+    $("rate-slow").setAttribute("aria-pressed", String(S.rate === "slow"));
+    $("rate-normal").setAttribute("aria-pressed", String(S.rate !== "slow"));
+  }
+  $("rate-slow").addEventListener("click", () => { S.rate = "slow"; store.set("ctg.rate", S.rate); renderRate(); });
+  $("rate-normal").addEventListener("click", () => { S.rate = "normal"; store.set("ctg.rate", S.rate); renderRate(); });
+
+  $("voice-pick").addEventListener("change", () => {
+    S.voiceName = $("voice-pick").value;
+    store.set("ctg.voice", S.voiceName);
+    stopSpeech();
+  });
+
+  const tablist = document.querySelector(".tabs");
+  tablist.addEventListener("click", (e) => {
+    const t = e.target.closest(".tab");
+    if (t) setMode(t.id.slice(4));
+  });
+  tablist.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = TAB_ORDER.indexOf(S.mode);
+    const next = TAB_ORDER[(i + (e.key === "ArrowRight" ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length];
+    setMode(next);
+    $("tab-" + next).focus();
+  });
+
+  $("seq-main").addEventListener("click", seqMain);
+  $("seq-prev").addEventListener("click", () => goStep(pos() - 1, false));
+  $("seq-contrast").addEventListener("click", () => setSeq("contrast"));
+  $("seq-plain").addEventListener("click", () => setSeq("plain"));
+  $("seq-reset").addEventListener("click", () => {
+    stopSpeech();
+    S.spoken.contrast.clear();
+    S.spoken.plain.clear();
+    S.seqPos.contrast = 0;
+    S.seqPos.plain = 0;
+    S.answers = {};
+    goStep(0, false);
+    renderList();
+    toast("첫 단계로 돌아가고 환자 응답을 지웠어요.");
+  });
+  $("steps").addEventListener("click", (e) => {
+    const b = e.target.closest(".step");
+    if (b) goStep(Number(b.dataset.idx), true);
+  });
+
+  $("q").addEventListener("input", () => { S.query = $("q").value; renderCat(); });
+  $("chips").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    S.cat = b.dataset.cat;
+    S.query = "";
+    $("q").value = "";
+    store.set("ctg.cat", S.cat);
+    renderCat();
+  });
+  $("phrases").addEventListener("click", (e) => {
+    const b = e.target.closest(".phrase");
+    if (!b) return;
+    const item = BY_ID.get(b.dataset.id);
+    if (item) setCurrent(makeItem(item, "cat", catCtx(item)), { speak: true });
+  });
+  $("play-all").addEventListener("click", () => {
+    const items = currentList();
+    if (!items.length) return;
+    setCurrent(makeItem(items[0], "cat", catCtx(items[0])));
+    speak(items.map((p) => ({ text: p.en, id: p.id })), { playAll: true });
+  });
+
+  ["stage-answers", "pt-answers"].forEach((id) => {
+    $(id).addEventListener("click", (e) => {
+      const b = e.target.closest(".ans");
+      if (b) recordAnswer(b.dataset.ans);
+    });
+  });
+
+  $("replay").addEventListener("click", () => speakCurrent());
+  $("stop").addEventListener("click", stopSpeech);
+  $("open-patient").addEventListener("click", openPatient);
+
+  $("pt-play").addEventListener("click", () => speakCurrent());
+  $("pt-stop").addEventListener("click", stopSpeech);
+  $("pt-close").addEventListener("click", closePatient);
+  $("pt-prev").addEventListener("click", () => goStep(pos() - 1, false));
+  $("pt-next").addEventListener("click", seqMain);
+  document.querySelector(".pt-help").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-help]");
+    if (b) onHelp(b.dataset.help);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const patientOpen = !$("patient").hidden;
+    if (e.key === "Escape" && patientOpen) { e.preventDefault(); closePatient(); return; }
+    const t = e.target;
+    const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (typing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const seqActive = patientOpen ? !!(S.current && S.current.src === "seq") : S.mode === "seq";
+    if (!seqActive) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); seqMain(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goStep(pos() - 1, false); }
+  });
+
+  /* ---------- First render ---------- */
+  renderRate();
+  renderTabs();
+  renderCat();
+  populateVoices();
+  goStep(pos(), false);
+  setOnAir("idle");
+})();
+</script>
+</body>
+</html>

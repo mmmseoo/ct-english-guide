@@ -1,0 +1,18 @@
+{
+  "name": "CT실 영어 안내",
+  "short_name": "CT 영어안내",
+  "description": "CT 검사 안내 문장을 영어 음성과 큰 글씨로 환자에게 전달하는 방사선사용 앱",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2F5F6",
+  "theme_color": "#2344C4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
