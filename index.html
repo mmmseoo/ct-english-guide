@@ -366,8 +366,9 @@ button { touch-action: manipulation; }
     </div>
     <div class="settings">
       <div class="seg" role="group" aria-label="읽는 속도">
-        <button type="button" class="seg-btn" id="rate-normal" aria-pressed="true">보통 속도</button>
-        <button type="button" class="seg-btn" id="rate-slow" aria-pressed="false">천천히</button>
+        <button type="button" class="seg-btn" data-rate="slow" aria-pressed="false">천천히</button>
+        <button type="button" class="seg-btn" data-rate="normal" aria-pressed="true">보통</button>
+        <button type="button" class="seg-btn" data-rate="fast" aria-pressed="false">빠르게</button>
       </div>
       <button type="button" class="btn btn-primary" id="install-btn" hidden>앱 설치</button>
     </div>
@@ -490,6 +491,7 @@ button { touch-action: manipulation; }
   const AUDIO_CACHE = "ct-english-guide-audio";
   const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
   const ANS_KO = { yes: "예", no: "아니요", unsure: "잘 모르겠어요" };
+  const RATES = { slow: 0.85, normal: 1, fast: 1.2 }; // playback speed of the voice files
 
   const ICON = {
     speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -661,7 +663,7 @@ button { touch-action: manipulation; }
     answers: {},
     reply: null,
     current: null,
-    rate: store.get("ctg.rate2", "normal") === "slow" ? "slow" : "normal",
+    rate: RATES[store.get("ctg.rate2", "normal")] ? store.get("ctg.rate2", "normal") : "normal",
     playAll: null,
     lastGroup: null
   };
@@ -784,7 +786,7 @@ button { touch-action: manipulation; }
   }
 
   /* ---------- Playback: voice file first, device voice as backup ---------- */
-  const Player = { audio: null, queue: [], token: 0, rate: 1 };
+  const Player = { audio: null, queue: [], token: 0, rate: 1, fixed: false };
   const synth = ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") ? window.speechSynthesis : null;
 
   function ensureAudio() {
@@ -823,7 +825,8 @@ button { touch-action: manipulation; }
     const token = ++Player.token;
     S.playAll = opts.playAll ? new Set(lines.map((l) => l.uid)) : null;
     Player.queue = lines.slice();
-    Player.rate = typeof opts.rate === "number" ? opts.rate : (S.rate === "slow" ? 0.85 : 1);
+    Player.fixed = typeof opts.rate === "number"; // e.g. the patient's "Slower, please"
+    Player.rate = Player.fixed ? opts.rate : RATES[S.rate];
     setOnAir("starting");
     playIndex(token, 0);
   }
@@ -884,7 +887,7 @@ button { touch-action: manipulation; }
     const v = bestDeviceVoice();
     u.lang = v && v.lang ? v.lang : "en-US";
     if (v) u.voice = v;
-    u.rate = Player.rate >= 1 ? 0.95 : Player.rate >= 0.85 ? 0.82 : 0.72;
+    u.rate = Player.rate >= 1.15 ? 1.1 : Player.rate >= 1 ? 0.95 : Player.rate >= 0.85 ? 0.82 : 0.72;
     u.pitch = 1.05;
     u.onstart = () => { if (token === Player.token) lineStarted(line); };
     u.onend = () => { if (token === Player.token) playIndex(token, i + 1); };
@@ -1525,11 +1528,20 @@ button { touch-action: manipulation; }
 
   /* ---------- Events ---------- */
   function renderRate() {
-    $("rate-slow").setAttribute("aria-pressed", String(S.rate === "slow"));
-    $("rate-normal").setAttribute("aria-pressed", String(S.rate !== "slow"));
+    document.querySelectorAll(".seg-btn[data-rate]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rate === S.rate)));
   }
-  $("rate-slow").addEventListener("click", () => { S.rate = "slow"; store.set("ctg.rate2", S.rate); renderRate(); });
-  $("rate-normal").addEventListener("click", () => { S.rate = "normal"; store.set("ctg.rate2", S.rate); renderRate(); });
+  document.querySelector(".seg").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg-btn[data-rate]");
+    if (!b || !RATES[b.dataset.rate]) return;
+    S.rate = b.dataset.rate;
+    store.set("ctg.rate2", S.rate);
+    renderRate();
+    // A voice file that is playing right now changes speed at once.
+    if (!Player.fixed && Player.audio && !Player.audio.paused) {
+      Player.rate = RATES[S.rate];
+      try { Player.audio.defaultPlaybackRate = Player.rate; Player.audio.playbackRate = Player.rate; } catch (err) { /* ignore */ }
+    }
+  });
 
   const nav = $("guide-nav");
   nav.addEventListener("click", (e) => {

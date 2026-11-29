@@ -26,11 +26,11 @@ k4 | 검사 전에 생리식염수로 주사부위 한번 확인하겠습니다.
 ?k5 | 괜찮으세요? | Does that feel okay?
 
 [이어서]
-k6 | 조영제는 검사 중간에 들어갈 거고, 조영제가 들어가면 몸이 뜨거워질 수도 있습니다. 놀라지 마세요. | The contrast dye will go in during the scan. When it goes in, your body may feel warm. Please don't be alarmed.
-k7 | 검사 중간중간에 숨을 들이마시고 참으라는 방송이 나옵니다. 잘 따라해주세요. | During the scan, you will hear instructions to breathe in and hold your breath. Please follow them carefully.
-k8 | 검사 중 불편하신 거 있으시면 몸은 움직이지 마시고, 손만 살짝 움직여주세요. | If you feel uncomfortable during the scan, please don't move your body. Just move your hand a little.
-k9 | 검사는 5분 정도 걸립니다. | The scan will take about 5 minutes.
-k10 | 검사 시작하겠습니다. | We will start the scan now.
+k6 | 조영제는 검사 중간에 들어갈 거고, 조영제가 들어가면 몸이 뜨거워질 수도 있습니다. 놀라지 마세요. | During the scan, the contrast dye may make you feel warm. That's normal.
+k7 | 검사 중간중간에 숨을 들이마시고 참으라는 방송이 나옵니다. 잘 따라해주세요. | When asked, please breathe in and hold your breath.
+k8 | 검사 중 불편하신 거 있으시면 몸은 움직이지 마시고, 손만 살짝 움직여주세요. | If you feel uncomfortable, please keep your body still and just move your hand.
+k9 | 검사는 5분 정도 걸립니다. | The scan takes about 5 minutes.
+k10 | 검사 시작하겠습니다. | We'll start now.
 
 == [E] Head | 조영 · 두부
 k1
