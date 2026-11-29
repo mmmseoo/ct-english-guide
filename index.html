@@ -332,6 +332,11 @@ button { touch-action: manipulation; }
 .problems li { margin: 2px 0; }
 .tag-norec { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
 .step-id { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.steps .chain-label { margin: 2px 0 0; padding: 2px 10px 2px 50px; font-size: 12.5px; font-weight: 600; color: var(--primary); }
+.steps .chain-row { position: relative; }
+.steps .chain-row::before { content: ""; position: absolute; left: 6px; top: 0; bottom: -2px; width: 3px; background: var(--primary); opacity: 0.35; }
+.steps .chain-label + .chain-row::before { top: 6px; border-radius: 2px 2px 0 0; }
+.steps .chain-row:last-child::before, .steps .chain-row:has(+ .divider)::before { bottom: 6px; border-radius: 0 0 2px 2px; }
 </style>
 </head>
 <body>
@@ -503,16 +508,24 @@ button { touch-action: manipulation; }
       if (!line) {
         if (sec && sec.kind === "script") {
           const last = sec.groups[sec.groups.length - 1];
-          if (last.length) sec.groups.push([]);
+          if (last.uses.length) sec.groups.push({ uses: [], chain: false });
         }
         return;
       }
       if (line.charAt(0) === "#") return;
+      if (/^\[\s*이어서/.test(line)) {
+        if (!sec) { warn(n, "[이어서] 위에 == 로 시작하는 탭 제목 줄이 필요해요."); return; }
+        if (sec.kind === "cat") { warn(n, "상황별 문장에서는 [이어서]를 쓸 수 없어요."); return; }
+        const last = sec.groups[sec.groups.length - 1];
+        if (last.uses.length) sec.groups.push({ uses: [], chain: true });
+        else last.chain = true;
+        return;
+      }
       if (line.slice(0, 2) === "==") {
         const parts = line.replace(/^=+/, "").split(/[|｜]/).map((s) => s.trim());
         const title = parts.shift();
         if (!title) { warn(n, "== 뒤에 탭 제목을 써 주세요."); sec = null; return; }
-        sec = { title: title, sub: parts.filter(Boolean).join(" · "), kind: null, groups: [[]], cats: [], line: n };
+        sec = { title: title, sub: parts.filter(Boolean).join(" · "), kind: null, groups: [{ uses: [], chain: false }], cats: [], line: n };
         sections.push(sec);
         cat = null;
         return;
@@ -552,13 +565,13 @@ button { touch-action: manipulation; }
       if (sec.kind === "cat") cat.uses.push(use);
       else {
         sec.kind = "script";
-        sec.groups[sec.groups.length - 1].push(use);
+        sec.groups[sec.groups.length - 1].uses.push(use);
       }
     });
 
     // A "?" on any line marks that sentence as a yes/no question everywhere.
     sections.forEach((s) => {
-      const uses = s.kind === "cat" ? s.cats.reduce((a, c) => a.concat(c.uses), []) : s.groups.reduce((a, g) => a.concat(g), []);
+      const uses = s.kind === "cat" ? s.cats.reduce((a, c) => a.concat(c.uses), []) : s.groups.reduce((a, g) => a.concat(g.uses), []);
       uses.forEach((u) => { const d = defs.get(u.id); if (d && u.q) d.q = true; });
     });
     const known = (u) => {
@@ -574,7 +587,8 @@ button { touch-action: manipulation; }
     let catTitle = "";
     sections.forEach((s) => {
       if (s.kind === "script") {
-        const groups = s.groups.map((g) => g.filter(known).map((u) => u.id)).filter((g) => g.length);
+        // Each group is the run of lines between blank lines; chain = read in one go ([이어서]).
+        const groups = s.groups.map((g) => ({ ids: g.uses.filter(known).map((u) => u.id), chain: g.chain })).filter((g) => g.ids.length);
         if (!groups.length) return;
         let key = "s:" + s.title;
         if (keys.has(key)) {
@@ -630,7 +644,8 @@ button { touch-action: manipulation; }
     reply: null,
     current: null,
     rate: store.get("ctg.rate2", "normal") === "slow" ? "slow" : "normal",
-    playAll: null
+    playAll: null,
+    lastGroup: null
   };
 
   function applyData(d) {
@@ -806,6 +821,7 @@ button { touch-action: manipulation; }
 
   function lineStarted(line) {
     setOnAir("speaking");
+    if (line.seq != null) { followGroup(line); return; }
     if (S.playAll && line.uid && S.playAll.has(line.uid)) showFromPlayAll(line.uid);
   }
 
@@ -922,7 +938,13 @@ button { touch-action: manipulation; }
   function speakCurrent(rate) {
     const c = S.current;
     if (!c) return;
-    speak([{ text: c.en, id: c.id, uid: c.uid }], typeof rate === "number" ? { rate: rate } : {});
+    const opts = typeof rate === "number" ? { rate: rate } : {};
+    const g = S.lastGroup;
+    if (g && c.src === "seq" && g.script === S.lastScript && pos() >= g.from && pos() <= g.to) {
+      readGroup(g.from, g.to, opts);
+      return;
+    }
+    speak([{ text: c.en, id: c.id, uid: c.uid }], opts);
   }
 
   function renderAnswers(box, show, ans) {
@@ -964,8 +986,9 @@ button { touch-action: manipulation; }
       const i = pos();
       const spoken = spokenSet().has(i);
       $("pt-prev").disabled = i <= 0;
-      $("pt-next").disabled = spoken && i >= seqLen() - 1;
-      $("pt-next").textContent = spoken ? "다음 문장" : "이 문장 읽기";
+      const nx = nextRead();
+      $("pt-next").disabled = !nx;
+      $("pt-next").textContent = !nx ? "다음 문장" : nx.to > nx.from ? "이어서 읽기 (" + (nx.from + 1) + "~" + (nx.to + 1) + ")" : spoken ? "다음 문장" : "이 문장 읽기";
     }
     renderReply();
   }
@@ -998,7 +1021,7 @@ button { touch-action: manipulation; }
 
   /* ---------- Exam scripts ---------- */
   const script = () => (S.lastScript ? SCRIPT_BY_KEY.get(S.lastScript) : null);
-  const seqIds = () => { const s = script(); return s ? s.groups.reduce((a, g) => a.concat(g), []) : []; };
+  const seqIds = () => { const s = script(); return s ? s.groups.reduce((a, g) => a.concat(g.ids), []) : []; };
   const seqLen = () => seqIds().length;
   const seqItem = (i) => LINES.get(seqIds()[i]);
   const spokenSet = () => S.spoken[S.lastScript] || new Set();
@@ -1008,8 +1031,54 @@ button { touch-action: manipulation; }
     return script().title + " · " + (i + 1) + "/" + seqLen();
   }
 
+  // Which group (lines between blank lines) a position belongs to.
+  function groupAt(i) {
+    const s = script();
+    if (!s) return null;
+    let start = 0;
+    for (const g of s.groups) {
+      const end = start + g.ids.length - 1;
+      if (i >= start && i <= end) return { start: start, end: end, chain: !!g.chain };
+      start = end + 1;
+    }
+    return null;
+  }
+
+  // What the main button reads next: one sentence, or the rest of a [이어서] group.
+  function nextRead() {
+    if (!script()) return null;
+    const i = pos();
+    const t = !spokenSet().has(i) ? i : i + 1;
+    if (t >= seqLen()) return null;
+    const g = groupAt(t);
+    return { from: t, to: g && g.chain ? g.end : t };
+  }
+
+  function readGroup(from, to, opts) {
+    const key = S.lastScript;
+    const lines = [];
+    for (let j = from; j <= to; j++) {
+      const p = seqItem(j);
+      lines.push({ text: p.en, id: p.id, seq: j, script: key });
+    }
+    goStep(from, false);
+    S.lastGroup = { script: key, from: from, to: to };
+    speak(lines, opts);
+  }
+
+  // While a group is read, move the screen along with the voice.
+  function followGroup(line) {
+    if (line.script !== S.lastScript || !script()) return;
+    if (pos() === line.seq && spokenSet().has(line.seq)) return;
+    S.pos[S.lastScript] = line.seq;
+    spokenSet().add(line.seq);
+    setCurrent(makeItem(seqItem(line.seq), "seq", seqCtx(line.seq), S.lastScript));
+    renderSeq();
+  }
+
   function goStep(i, doSpeak) {
     if (!script() || i < 0 || i >= seqLen()) return;
+    S.lastGroup = null;
     S.pos[S.lastScript] = i;
     if (doSpeak) spokenSet().add(i);
     setCurrent(makeItem(seqItem(i), "seq", seqCtx(i), S.lastScript), { speak: doSpeak });
@@ -1017,10 +1086,10 @@ button { touch-action: manipulation; }
   }
 
   function seqMain() {
-    if (!script()) return;
-    const i = pos();
-    if (!spokenSet().has(i)) goStep(i, true);
-    else if (i < seqLen() - 1) goStep(i + 1, true);
+    const nx = nextRead();
+    if (!nx) return;
+    if (nx.to > nx.from) readGroup(nx.from, nx.to);
+    else goStep(nx.from, true);
   }
 
   function renderSeq() {
@@ -1040,11 +1109,14 @@ button { touch-action: manipulation; }
     $("step-ko").textContent = p.ko;
     $("step-en").textContent = p.en;
     const spoken = spokenSet().has(i);
-    const last = i >= n - 1;
+    const nx = nextRead();
     const main = $("seq-main");
-    main.disabled = spoken && last;
+    main.disabled = !nx;
     main.textContent = "";
-    main.append(iconEl(spoken ? "next" : "speaker"), document.createTextNode(spoken ? (last ? "마지막 문장이에요" : "다음 문장 읽기") : "이 문장 읽기"));
+    const label = !nx ? "마지막 문장이에요"
+      : nx.to > nx.from ? "이어서 읽기 (" + (nx.from + 1) + "~" + (nx.to + 1) + ")"
+      : spoken ? "다음 문장 읽기" : "이 문장 읽기";
+    main.append(iconEl(spoken ? "next" : "speaker"), document.createTextNode(label));
     $("seq-prev").disabled = i <= 0;
     renderSeqList();
   }
@@ -1063,10 +1135,17 @@ button { touch-action: manipulation; }
           d.setAttribute("aria-hidden", "true");
           ol.append(d);
         }
-        group.forEach((id) => {
+        if (group.chain && group.ids.length > 1) {
+          const c = document.createElement("li");
+          c.className = "chain-label";
+          c.textContent = (j + 1) + "~" + (j + group.ids.length) + "번은 버튼 한 번에 이어서 읽어요";
+          ol.append(c);
+        }
+        group.ids.forEach((id) => {
           const p = LINES.get(id);
           const idx = j++;
           const li = document.createElement("li");
+          if (group.chain && group.ids.length > 1) li.className = "chain-row";
           const b = document.createElement("button");
           b.type = "button";
           b.className = "step";
@@ -1222,7 +1301,7 @@ button { touch-action: manipulation; }
     keepFocus(nav, () => {
       nav.textContent = "";
       SCRIPTS.forEach((s) => {
-        const n = s.groups.reduce((a, g) => a + g.length, 0);
+        const n = s.groups.reduce((a, g) => a + g.ids.length, 0);
         nav.append(tabButton(s.key, s.title, (s.sub ? s.sub + " · " : "") + n + "문장", /[가-힣]/.test(s.title)));
       });
       if (CATS.length) nav.append(tabButton("cat", CAT_TITLE, CATS.length + "개 상황 · " + P.length + "문장", true));
