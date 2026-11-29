@@ -144,7 +144,7 @@ button { touch-action: manipulation; }
 .browser { min-width: 0; }
 
 /* Exam picker */
-.guide-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 18px 0 20px; }
+.guide-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 18px 0 20px; }
 .gtab {
   display: grid; gap: 2px; align-content: start; text-align: left; cursor: pointer;
   padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
@@ -293,7 +293,7 @@ button { touch-action: manipulation; }
 
 @media (max-width: 1000px) {
   .guide-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .guide-nav .gtab:last-child { grid-column: 1 / -1; }
+  .guide-nav .gtab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* Phones and narrow tablets: stage docks to the bottom */
@@ -323,6 +323,15 @@ button { touch-action: manipulation; }
   .gtab-title { font-size: 13.5px; }
   .gtab-sub { font-size: 12px; }
 }
+/* Sentence-file feedback */
+.loading { margin: 24px 0; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 15px; }
+.loading.error { border-style: solid; border-color: var(--no); color: var(--no); background: var(--no-soft); }
+.problems { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--onair-soft); color: var(--ink); font-size: 14px; }
+.problems p { margin: 0 0 6px; font-weight: 700; color: var(--onair); }
+.problems ul { margin: 0; padding-left: 18px; }
+.problems li { margin: 2px 0; }
+.tag-norec { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.step-id { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -346,9 +355,16 @@ button { touch-action: manipulation; }
     <button type="button" class="btn btn-quiet" id="ios-tip-close">닫기</button>
   </div>
 
-  <nav class="guide-nav" id="guide-nav" role="tablist" aria-label="검사 선택"></nav>
+  <div class="problems" id="problems" role="status" hidden>
+    <p id="problems-title"></p>
+    <ul id="problems-list"></ul>
+  </div>
 
-  <div class="layout">
+  <p class="loading" id="loading">문장을 불러오는 중이에요…</p>
+
+  <nav class="guide-nav" id="guide-nav" role="tablist" aria-label="검사 선택" hidden></nav>
+
+  <div class="layout" id="layout" hidden>
     <main class="browser">
       <section id="panel-seq" role="tabpanel">
         <div class="seq-head">
@@ -359,7 +375,7 @@ button { touch-action: manipulation; }
           <button type="button" class="btn btn-quiet" id="seq-reset">새 환자 시작</button>
         </div>
         <div class="step-card">
-          <div class="step-meta"><span class="step-count" id="step-count"></span><span id="step-note"></span></div>
+          <div class="step-meta"><span class="step-count" id="step-count"></span><span id="step-note"></span><span class="step-id" id="step-id"></span></div>
           <p class="step-ko" id="step-ko"></p>
           <p class="step-en" id="step-en" lang="en"></p>
           <div class="step-actions">
@@ -377,7 +393,7 @@ button { touch-action: manipulation; }
         </label>
         <div class="chips" id="chips" role="group" aria-label="상황"></div>
         <div class="list-head">
-          <h2 id="list-title">인사·본인 확인</h2>
+          <h2 id="list-title"></h2>
           <button type="button" class="btn btn-quiet" id="play-all">전체 듣기</button>
         </div>
         <ul class="phrases" id="phrases"></ul>
@@ -404,7 +420,7 @@ button { touch-action: manipulation; }
         <button type="button" class="btn" id="stop" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>정지</button>
         <button type="button" class="btn" id="open-patient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>환자 화면</button>
       </div>
-      <p class="voice-note" id="voice-note" hidden>이 문장은 녹음이 없어 기기 음성으로 읽어요.</p>
+      <p class="voice-note" id="voice-note" hidden>이 문장은 음성 파일이 아직 없어 기기 음성으로 읽어요.</p>
     </aside>
   </div>
 </div>
@@ -445,132 +461,12 @@ button { touch-action: manipulation; }
   "use strict";
   const $ = (id) => document.getElementById(id);
 
-  /* DATA-START */
-  /* Lines for the four exam scripts. Edit ko (Korean) and en (English) inside the quotes. */
-  const SCRIPT_LINES = [
-    { id: "k1", ko: "신발 벗고, 테이블에 천장보고 누워 주세요.", en: "Please take off your shoes, and lie down on the table, facing up." },
-    { id: "k2", ko: "베개쪽이 머리 반대쪽이 발입니다.", en: "Your head goes on the pillow side, and your feet go on the other side." },
-    { id: "k3", ko: "양팔을 머리 위로 올려주세요.", en: "Please raise both arms above your head." },
-    { id: "k4", ko: "검사 전에 생리식염수로 주사부위 한번 확인하겠습니다.", en: "Before the scan, we will check your IV once with a little saline, which is salt water." },
-    { id: "k5", q: true, ko: "괜찮으세요?", en: "Does that feel okay?" },
-    { id: "k6", ko: "조영제는 검사 중간에 들어갈 거고, 조영제가 들어가면 몸이 뜨거워질 수도 있습니다. 놀라지 마세요.", en: "The contrast dye will go in during the scan. When it goes in, your body may feel warm. Please don't be alarmed." },
-    { id: "k7", ko: "검사 중간중간에 숨을 들이마시고 참으라는 방송이 나옵니다. 잘 따라해주세요.", en: "During the scan, you will hear instructions to breathe in and hold your breath. Please follow them carefully." },
-    { id: "k8", ko: "검사 중 불편하신 거 있으시면 몸은 움직이지 마시고, 손만 살짝 움직여주세요.", en: "If you feel uncomfortable during the scan, please don't move your body. Just move your hand a little." },
-    { id: "k9", ko: "검사는 5분 정도 걸립니다.", en: "The scan will take about 5 minutes." },
-    { id: "k10", ko: "검사 시작하겠습니다.", en: "We will start the scan now." },
-    { id: "k11", ko: "검사하시는 동안 머리와 얼굴을 절대 움직이지 말아주세요.", en: "During the scan, please do not move your head or face at all." }
-  ];
-
-  /* The four exam scripts. Each inner list is one group; a thin line is drawn between groups. */
-  const SCRIPTS = [
-    { key: "e-ca", title: "[E] Chest & Abdomen", sub: "조영 · 흉부·복부", groups: [["k1", "k2", "k3"], ["k4", "k5", "k6", "k7", "k8", "k9", "k10"]] },
-    { key: "e-h", title: "[E] Head", sub: "조영 · 두부", groups: [["k1", "k2"], ["k4", "k5", "k6", "k11", "k8", "k10"]] },
-    { key: "n-ca", title: "[N] Chest & Abdomen", sub: "비조영 · 흉부·복부", groups: [["k1", "k2", "k3"], ["k7", "k10"]] },
-    { key: "n-h", title: "[N] Head", sub: "비조영 · 두부", groups: [["k1", "k2"], ["k11", "k10"]] }
-  ];
-
-  const CATS = [
-    { id: "greet", name: "인사·본인 확인" },
-    { id: "ask", name: "검사 전 질문" },
-    { id: "prep", name: "검사 준비" },
-    { id: "table", name: "테이블·자세" },
-    { id: "iv", name: "혈관 주사·조영제" },
-    { id: "breath", name: "호흡" },
-    { id: "after", name: "검사 후" },
-    { id: "common", name: "자주 쓰는 말" }
-  ];
-
-  /* Situation phrases. q: true marks a Yes/No question. */
-  const P = [
-    { id: "g0", cat: "greet", ko: "영어가 서툴러서 이 앱으로 안내해 드릴게요.", en: "Hello. My English is limited, so I will use this app to guide you." },
-    { id: "g1", cat: "greet", ko: "오늘 CT 검사를 담당할 방사선사입니다.", en: "I am the radiographer who will do your CT scan today." },
-    { id: "g2", cat: "greet", ko: "성함과 생년월일을 말씀해 주세요.", en: "Please tell me your full name and date of birth." },
-    { id: "g3", cat: "greet", ko: "환자 팔찌를 보여 주세요.", en: "May I see your patient wristband, please?" },
-    { id: "g4", cat: "greet", ko: "검사는 몇 분이면 끝나요.", en: "The scan itself only takes a few minutes." },
-    { id: "g5", cat: "greet", ko: "이해가 안 되면 말씀해 주세요. 다시 들려 드릴게요.", en: "If anything is unclear, please tell me. I will play it again." },
-    { id: "g6", cat: "greet", ko: "통역을 도와줄 분을 불러 드릴게요.", en: "I will call someone to help us with interpretation." },
-
-    { id: "a1", cat: "ask", q: true, ko: "임신 중이거나 임신 가능성이 있나요?", en: "Are you pregnant, or is there any chance you could be pregnant?" },
-    { id: "a2", cat: "ask", q: true, ko: "예전에 조영제 주사를 맞고 부작용이 있었던 적이 있나요?", en: "Have you ever had a reaction to CT contrast dye?" },
-    { id: "a3", cat: "ask", q: true, ko: "약이나 음식에 알레르기가 있나요?", en: "Do you have any allergies to medicine or food?" },
-    { id: "a4", cat: "ask", q: true, ko: "천식이 있나요?", en: "Do you have asthma?" },
-    { id: "a5", cat: "ask", q: true, ko: "콩팥(신장) 질환이 있나요?", en: "Do you have any kidney problems?" },
-    { id: "a6", cat: "ask", q: true, ko: "당뇨병이 있나요?", en: "Do you have diabetes?" },
-    { id: "a7", cat: "ask", q: true, ko: "메트포르민 같은 당뇨약을 드시나요?", en: "Do you take any diabetes medicine, such as metformin?" },
-    { id: "a8", cat: "ask", q: true, ko: "갑상선 질환이 있나요?", en: "Do you have any thyroid problems?" },
-    { id: "a9", cat: "ask", q: true, ko: "안내받은 대로 금식하셨나요?", en: "Did you stop eating before the scan, as instructed?" },
-    { id: "a10", cat: "ask", q: true, ko: "몸에 금속이 남아 있나요?", en: "Is there anything metal left on your body?" },
-    { id: "a11", cat: "ask", q: true, ko: "지금 몸 상태는 괜찮으세요?", en: "Are you feeling okay right now?" },
-
-    { id: "p1", cat: "prep", ko: "탈의실에서 검사복으로 갈아입어 주세요.", en: "Please change into a hospital gown in the changing room." },
-    { id: "p2", cat: "prep", ko: "목걸이, 귀걸이, 머리핀, 안경 같은 금속은 모두 빼 주세요.", en: "Please remove all metal items, such as necklaces, earrings, hairpins, and glasses." },
-    { id: "p3", cat: "prep", ko: "속옷에 금속(와이어)이 있으면 벗어 주세요.", en: "If your underwear has metal parts, such as an underwire, please take it off." },
-    { id: "p4", cat: "prep", ko: "틀니나 보청기가 있으면 빼 주세요.", en: "If you wear dentures or hearing aids, please take them out." },
-    { id: "p5", cat: "prep", ko: "휴대폰, 지갑, 열쇠는 이 바구니에 넣어 주세요.", en: "Please put your phone, wallet, and keys in this basket." },
-    { id: "p6", cat: "prep", ko: "검사 전에 화장실에 다녀오세요.", en: "Please use the restroom before the scan." },
-    { id: "p7", cat: "prep", ko: "이 물을 천천히 다 마셔 주세요.", en: "Please drink all of this water slowly." },
-    { id: "p8", cat: "prep", ko: "보호자분은 밖에서 기다려 주세요.", en: "Could your companion please wait outside?" },
-
-    { id: "t1", cat: "table", ko: "검사 테이블에 천장을 보고 누워 주세요.", en: "Please lie down on the table, on your back." },
-    { id: "t2", cat: "table", ko: "엎드려 누워 주세요.", en: "Please lie on your stomach." },
-    { id: "t3", cat: "table", ko: "머리를 이쪽에 두고 누워 주세요.", en: "Please lie down with your head on this side." },
-    { id: "t4", cat: "table", ko: "발을 이쪽에 두고 누워 주세요.", en: "Please lie down with your feet on this side." },
-    { id: "t5", cat: "table", ko: "양팔을 머리 위로 올려 주세요.", en: "Please raise both arms above your head." },
-    { id: "t6", cat: "table", ko: "팔은 몸 옆에 편하게 내려 주세요.", en: "Please rest your arms at your sides." },
-    { id: "t7", cat: "table", ko: "조금 위로 올라와 주세요.", en: "Please move up a little." },
-    { id: "t8", cat: "table", ko: "조금 아래로 내려가 주세요.", en: "Please move down a little." },
-    { id: "t9", cat: "table", ko: "턱을 살짝 당겨 주세요.", en: "Please tuck your chin in a little." },
-    { id: "t10", cat: "table", ko: "검사 중에는 움직이지 마세요.", en: "Please stay still and do not move during the scan." },
-    { id: "t11", cat: "table", ko: "테이블이 기계 안으로 움직입니다.", en: "The table will now move into the scanner." },
-    { id: "t12", cat: "table", ko: "저는 옆방에 있지만 계속 보고 듣고 있어요. 불편하면 손을 들어 주세요.", en: "I will be in the next room, but I can see and hear you. If you feel uncomfortable, please raise your hand." },
-    { id: "t13", cat: "table", ko: "기계에서 소리가 나도 정상이에요.", en: "The machine will make some noise. This is normal." },
-
-    { id: "i1", cat: "iv", ko: "조영제를 넣기 위해 팔에 혈관 주사를 놓겠습니다.", en: "We will put an IV line in your arm for the contrast dye." },
-    { id: "i2", cat: "iv", ko: "조영제를 넣기 전에 식염수로 혈관 주사가 잘 들어가는지 한 번 테스트하겠습니다. 팔이 시원하게 느껴질 수 있어요.", en: "Before the contrast dye, we will test your IV once with saline, which is salt water. Your arm may feel cool." },
-    { id: "i3", cat: "iv", ko: "주사 부위가 아프거나 붓거나 따가우면 바로 말씀해 주세요.", en: "If the injection site hurts, swells, or stings, please tell us right away." },
-    { id: "i4", cat: "iv", ko: "조영제가 들어가면 몸이 뜨겁거나, 입에서 쇠 맛이 나거나, 소변이 나오는 느낌이 들 수 있어요. 정상이고 금방 사라져요.", en: "When the contrast dye goes in, you may feel warm all over, notice a metal taste, or feel like you are passing urine. This is normal and goes away quickly." },
-    { id: "i5", cat: "iv", ko: "가렵거나, 숨이 차거나, 메스껍거나, 몸이 이상하면 바로 말씀해 주세요.", en: "If you feel itchy, short of breath, sick to your stomach, or unwell, please tell us right away." },
-    { id: "i6", cat: "iv", ko: "지금 조영제가 들어갑니다.", en: "The contrast dye is going in now." },
-    { id: "i7", cat: "iv", ko: "주사 바늘을 빼겠습니다. 이 부위를 5분 동안 꾹 눌러 주시고 문지르지 마세요.", en: "We will remove the IV now. Please press firmly on this spot for 5 minutes, and do not rub it." },
-
-    { id: "b1", cat: "breath", ko: "숨 참는 연습을 한 번 해 볼게요.", en: "Let's practice holding your breath once." },
-    { id: "b2", cat: "breath", ko: "숨을 크게 들이마시고 참으세요.", en: "Take a deep breath in, and hold it." },
-    { id: "b3", cat: "breath", ko: "숨을 내쉬고 참으세요.", en: "Breathe out, and hold your breath." },
-    { id: "b4", cat: "breath", ko: "이제 편하게 숨 쉬세요.", en: "You can breathe normally now." },
-    { id: "b5", cat: "breath", ko: "검사 중에는 기계에서 호흡 안내가 나와요. 안내에 따라 주세요.", en: "During the scan, you will hear breathing instructions from the machine. Please follow them." },
-    { id: "b6", cat: "breath", ko: "침을 삼키지 마세요.", en: "Please do not swallow." },
-
-    { id: "f1", cat: "after", ko: "검사가 끝났습니다. 영상을 확인하는 동안 잠시만 기다려 주세요.", en: "The scan is finished. Please wait a moment while I check the images." },
-    { id: "f2", cat: "after", ko: "천천히 일어나 앉으세요.", en: "Please sit up slowly." },
-    { id: "f3", cat: "after", ko: "옷을 갈아입으셔도 됩니다.", en: "You can change back into your clothes now." },
-    { id: "f4", cat: "after", ko: "오늘 물을 충분히 드세요. 의사가 물을 줄이라고 했다면 그 지시를 따르세요.", en: "Please drink plenty of water today to help clear the contrast dye, unless your doctor told you to limit fluids." },
-    { id: "f5", cat: "after", ko: "나중에라도 두드러기, 가려움, 붓기가 생기면 병원에 연락하거나 응급실로 오세요.", en: "If you get a rash, itching, or swelling later, please contact the hospital or go to the emergency room." },
-    { id: "f6", cat: "after", ko: "대기실에서 잠시 쉬었다 가세요.", en: "Please rest in the waiting area for a little while before you leave." },
-    { id: "f7", cat: "after", ko: "결과는 진료과 의사 선생님이 설명해 드릴 거예요.", en: "Your doctor will explain the results to you." },
-    { id: "f8", cat: "after", ko: "수고하셨습니다. 이제 가셔도 됩니다.", en: "Thank you. You may go now." },
-
-    { id: "c1", cat: "common", ko: "잠시만 기다려 주세요.", en: "Please wait a moment." },
-    { id: "c2", cat: "common", ko: "이쪽으로 오세요.", en: "Please come this way." },
-    { id: "c3", cat: "common", q: true, ko: "괜찮으세요?", en: "Are you okay?" },
-    { id: "c4", cat: "common", ko: "잘하고 계세요.", en: "You are doing great." },
-    { id: "c5", cat: "common", ko: "거의 끝났어요.", en: "We are almost done." },
-    { id: "c6", cat: "common", ko: "다시 한 번 해 볼게요.", en: "Let's try that once more." },
-    { id: "c7", cat: "common", ko: "기다리게 해서 죄송합니다.", en: "Sorry to keep you waiting." },
-    { id: "c8", cat: "common", ko: "탈의실은 저쪽입니다.", en: "The changing room is over there." },
-    { id: "c9", cat: "common", ko: "감사합니다.", en: "Thank you." }
-  ];
-  /* DATA-END */
-
-  /* Recorded voice files (audio/<code>.mp3), one per English sentence. Filled in by the build step. */
-  const AUDIO = ["021b82b4", "03c5d83c", "05a07aeb", "0c509532", "0cdeac28", "11c25501", "160a680a", "16d732ae", "1819e8d9", "18888d69", "1ca3bc24", "23a3e9e4", "2714d5ed", "2ac78fd2", "2c378809", "2c727213", "2ec6ff1c", "328e8d01", "3cd49c7e", "44ff61b5", "4d4249f4", "4de94037", "4fafab95", "509ad380", "5a98ad21", "67836f45", "6784cc75", "6d709def", "6da6f12a", "745c2311", "75f019e5", "7dba337a", "7f96c60e", "830af52c", "894079fc", "8c00acd4", "8d531794", "8f3fa8e9", "8fffda7d", "94f86f09", "95552879", "959a473a", "9c6c4252", "a5343dc8", "aadac664", "ad9f204a", "afb6ecad", "b127b39f", "b2e9bee5", "b40401a2", "bb85f615", "bfa3e5e0", "bfdf2a15", "c424b4c8", "c7420b33", "ca160191", "cbe7d64a", "cdf45695", "d0c6c6b4", "d1570387", "d26f50c3", "d3b32291", "d3e94031", "d5ea663c", "dd8473ca", "ddfd011e", "e03f421b", "e0f89032", "e12528c0", "e43bdda0", "ea80e3e0", "efdd8154", "f427d454", "f4bfbf17", "f7e6a509", "f80c3330", "fa18b162", "feb97412", "feff560a"]; /* AUDIO-LIST */
-
+  /* Sentences live in sentences.txt, so they can be changed on GitHub without touching this file.
+     The voice files are made from it automatically (see tools/make_voice.py). */
+  const SENTENCE_FILE = "sentences.txt";
+  const AUDIO_CACHE = "ct-english-guide-audio";
+  const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
   const ANS_KO = { yes: "예", no: "아니요", unsure: "잘 모르겠어요" };
-  const LINE_BY_ID = new Map(SCRIPT_LINES.map((l) => [l.id, l]));
-  const BY_ID = new Map(P.map((p) => [p.id, p]));
-  const CAT_NAME = new Map(CATS.map((c) => [c.id, c.name]));
-  const SCRIPT_BY_KEY = new Map(SCRIPTS.map((s) => [s.key, s]));
-  const MODES = SCRIPTS.map((s) => s.key).concat(["cat"]);
-  const AUDIO_SET = new Set(AUDIO);
 
   const ICON = {
     speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -591,11 +487,142 @@ button { touch-action: manipulation; }
     }
   };
 
+  /* ---------- Reading sentences.txt ---------- */
+  function parseSentences(raw) {
+    const problems = [];
+    const warn = (n, msg) => problems.push({ line: n, msg: msg });
+    const defs = new Map();
+    const sections = [];
+    let sec = null;
+    let cat = null;
+    const text = String(raw == null ? "" : raw).replace(/^﻿/, "");
+
+    text.split(/\r\n|\r|\n/).forEach((rawLine, i) => {
+      const n = i + 1;
+      const line = rawLine.trim();
+      if (!line) {
+        if (sec && sec.kind === "script") {
+          const last = sec.groups[sec.groups.length - 1];
+          if (last.length) sec.groups.push([]);
+        }
+        return;
+      }
+      if (line.charAt(0) === "#") return;
+      if (line.slice(0, 2) === "==") {
+        const parts = line.replace(/^=+/, "").split(/[|｜]/).map((s) => s.trim());
+        const title = parts.shift();
+        if (!title) { warn(n, "== 뒤에 탭 제목을 써 주세요."); sec = null; return; }
+        sec = { title: title, sub: parts.filter(Boolean).join(" · "), kind: null, groups: [[]], cats: [], line: n };
+        sections.push(sec);
+        cat = null;
+        return;
+      }
+      if (line.slice(0, 2) === "--") {
+        const name = line.replace(/^-+/, "").trim();
+        if (!sec) { warn(n, "-- 줄 위에 == 로 시작하는 탭 제목 줄이 필요해요."); return; }
+        if (sec.kind === "script") { warn(n, "문장이 먼저 나온 탭에는 -- 상황 이름을 쓸 수 없어요. 새 == 제목 줄 아래에 써 주세요."); return; }
+        if (!name) { warn(n, "-- 뒤에 상황 이름을 써 주세요."); return; }
+        sec.kind = "cat";
+        cat = { name: name, uses: [] };
+        sec.cats.push(cat);
+        return;
+      }
+      if (!sec) { warn(n, "문장 위에 == 로 시작하는 탭 제목 줄이 필요해요."); return; }
+      const parts = line.split(/[|｜]/).map((s) => s.trim());
+      let head = parts[0].replace(/\s+/g, "");
+      let q = false;
+      if (head.charAt(0) === "?" || head.charAt(0) === "？") { q = true; head = head.slice(1); }
+      const id = head.toLowerCase();
+      if (!ID_RE.test(id)) {
+        warn(n, "맨 앞 번호(" + parts[0] + ")를 영문 소문자와 숫자로 써 주세요. 예) k12 | 한국어 | English");
+        return;
+      }
+      if (parts.length === 2) { warn(n, "한국어와 영어 사이에 | 가 빠졌어요."); return; }
+      if (parts.length >= 3) {
+        const ko = parts[1];
+        const en = parts.slice(2).join(" | ").trim();
+        if (!ko || !en) { warn(n, "한국어나 영어 문장이 비어 있어요."); return; }
+        const prev = defs.get(id);
+        if (!prev) defs.set(id, { id: id, ko: ko, en: en, q: false, line: n });
+        else if (prev.ko !== ko || prev.en !== en) {
+          warn(n, "같은 번호(" + id + ")가 " + prev.line + "번째 줄에도 있어요. 다른 문장이면 번호를 바꿔 주세요. 지금은 " + prev.line + "번째 줄 문장을 써요.");
+        }
+      }
+      const use = { id: id, q: q, line: n };
+      if (sec.kind === "cat") cat.uses.push(use);
+      else {
+        sec.kind = "script";
+        sec.groups[sec.groups.length - 1].push(use);
+      }
+    });
+
+    // A "?" on any line marks that sentence as a yes/no question everywhere.
+    sections.forEach((s) => {
+      const uses = s.kind === "cat" ? s.cats.reduce((a, c) => a.concat(c.uses), []) : s.groups.reduce((a, g) => a.concat(g), []);
+      uses.forEach((u) => { const d = defs.get(u.id); if (d && u.q) d.q = true; });
+    });
+    const known = (u) => {
+      if (defs.has(u.id)) return true;
+      warn(u.line, "번호 " + u.id + "의 문장을 찾지 못했어요. 한 번은 ‘번호 | 한국어 | English’로 써 주세요.");
+      return false;
+    };
+
+    const scripts = [];
+    const cats = [];
+    const phrases = [];
+    const keys = new Set();
+    let catTitle = "";
+    sections.forEach((s) => {
+      if (s.kind === "script") {
+        const groups = s.groups.map((g) => g.filter(known).map((u) => u.id)).filter((g) => g.length);
+        if (!groups.length) return;
+        let key = "s:" + s.title;
+        if (keys.has(key)) {
+          warn(s.line, "같은 탭 제목(" + s.title + ")이 두 번 있어요. 제목을 다르게 써 주세요.");
+          key += "#" + s.line;
+        }
+        keys.add(key);
+        scripts.push({ key: key, title: s.title, sub: s.sub, groups: groups });
+      } else if (s.kind === "cat") {
+        if (!catTitle) catTitle = s.title;
+        s.cats.forEach((c) => {
+          const ids = c.uses.filter(known).map((u) => u.id);
+          if (!ids.length) return;
+          const cid = "c" + cats.length;
+          cats.push({ id: cid, name: c.name });
+          ids.forEach((id) => {
+            const d = defs.get(id);
+            phrases.push({ uid: "p" + phrases.length, id: id, cat: cid, ko: d.ko, en: d.en, q: d.q });
+          });
+        });
+      } else {
+        warn(s.line, "‘" + s.title + "’ 아래에 문장이 없어요.");
+      }
+    });
+    problems.sort((a, b) => a.line - b.line);
+    return { defs: defs, scripts: scripts, cats: cats, phrases: phrases, catTitle: catTitle || "상황별 문장", problems: problems };
+  }
+
+  /* ---------- Data from the sentence file ---------- */
+  let LINES = new Map();
+  let SCRIPTS = [];
+  let CATS = [];
+  let P = [];
+  let CAT_TITLE = "상황별 문장";
+  let BY_UID = new Map();
+  let CAT_NAME = new Map();
+  let SCRIPT_BY_KEY = new Map();
+  let MODES = [];
+  let READY = false;
+  let loadedText = null;
+  let lastSentenceCheck = 0;
+
   /* ---------- State ---------- */
   const S = {
-    mode: MODES.includes(store.get("ctg.mode2", "e-ca")) ? store.get("ctg.mode2", "e-ca") : "e-ca",
-    lastScript: "e-ca",
-    cat: store.get("ctg.cat", "greet"),
+    mode: store.get("ctg.mode3", ""),
+    lastScript: null,
+    cat: null,
+    catName: store.get("ctg.cat3", ""),
     query: "",
     pos: {},
     spoken: {},
@@ -605,25 +632,125 @@ button { touch-action: manipulation; }
     rate: store.get("ctg.rate2", "normal") === "slow" ? "slow" : "normal",
     playAll: null
   };
-  SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key] = new Set(); });
-  if (!CAT_NAME.has(S.cat)) S.cat = "greet";
-  if (S.mode !== "cat") S.lastScript = S.mode;
 
-  /* ---------- Voice: recorded files first, device voice as backup ---------- */
-  function fnv1a(text) {
-    const bytes = new TextEncoder().encode(text);
-    let h = 0x811c9dc5;
-    for (let i = 0; i < bytes.length; i++) {
-      h ^= bytes[i];
-      h = Math.imul(h, 0x01000193) >>> 0;
+  function applyData(d) {
+    LINES = d.defs;
+    SCRIPTS = d.scripts;
+    CATS = d.cats;
+    P = d.phrases;
+    CAT_TITLE = d.catTitle;
+    BY_UID = new Map(P.map((p) => [p.uid, p]));
+    CAT_NAME = new Map(CATS.map((c) => [c.id, c.name]));
+    SCRIPT_BY_KEY = new Map(SCRIPTS.map((s) => [s.key, s]));
+    MODES = SCRIPTS.map((s) => s.key);
+    if (CATS.length) MODES.push("cat");
+    S.pos = {};
+    S.spoken = {};
+    SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key] = new Set(); });
+    if (!MODES.includes(S.mode)) S.mode = MODES[0] || "";
+    S.lastScript = S.mode && S.mode !== "cat" ? S.mode : (SCRIPTS[0] ? SCRIPTS[0].key : null);
+    const c = CATS.find((x) => x.name === S.catName);
+    S.cat = c ? c.id : (CATS[0] ? CATS[0].id : null);
+    S.current = null;
+    S.reply = null;
+  }
+
+  /* ---------- Voice files ----------
+     GitHub makes a voice file for every sentence in sentences.txt each time the file changes
+     (tools/make_voice.py), and lists them in audio/index.json. */
+  const VOICE_LIST = "audio/index.json";
+  const AUD = { map: null, last: 0, busy: false };
+  (function () {
+    const saved = store.get("ctg.voice4", null);
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) AUD.map = saved;
+  })();
+
+  function recFor(id) {
+    if (!AUD.map) return undefined; // not known yet
+    return Object.prototype.hasOwnProperty.call(AUD.map, id) ? AUD.map[id] : null;
+  }
+  function hasRec(id) {
+    const r = recFor(id);
+    return r === undefined ? null : !!r;
+  }
+  function audioUrl(id) {
+    const r = recFor(id);
+    if (!r) return null;
+    return "audio/" + encodeURIComponent(r.file) + "?v=" + encodeURIComponent(r.v) + (r.s ? "&s=" + r.s : "");
+  }
+
+  async function fetchVoiceList() {
+    let res;
+    try { res = await fetch(VOICE_LIST, { cache: "no-cache" }); } catch (e) { return null; }
+    if (res.status === 404) return {};
+    if (!res.ok) return null;
+    let data;
+    try { data = await res.json(); } catch (e) { return null; }
+    const items = data && data.items;
+    if (!items || typeof items !== "object") return null;
+    const map = {};
+    Object.keys(items).forEach((id) => {
+      const it = items[id];
+      if (it && typeof it.file === "string" && /^[\w.-]+$/.test(it.file)) {
+        map[id] = { file: it.file, v: String(it.v || ""), s: Number(it.s) || 0 };
+      }
+    });
+    return map;
+  }
+
+  function useVoiceList(map) {
+    if (!map) return false;
+    AUD.map = map;
+    AUD.last = Date.now();
+    store.set("ctg.voice4", map);
+    return true;
+  }
+
+  async function refreshAudio(force) {
+    if (!READY || AUD.busy) return;
+    if (!force && Date.now() - AUD.last < 3 * 60 * 1000) return;
+    if (navigator.onLine === false) return;
+    AUD.busy = true;
+    try {
+      if (useVoiceList(await fetchVoiceList())) renderAudioMarks();
+      await prefetchAudio();
+    } finally {
+      AUD.busy = false;
     }
-    return h.toString(16).padStart(8, "0");
-  }
-  function audioFor(text) {
-    const code = fnv1a(text);
-    return AUDIO_SET.has(code) ? "audio/" + code + ".mp3" : null;
   }
 
+  // Keep every voice file on the device so the app works without internet.
+  async function prefetchAudio() {
+    if (!("caches" in window) || !AUD.map) return;
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    const wanted = new Set();
+    LINES.forEach((line, id) => {
+      const u = audioUrl(id);
+      if (u) wanted.add(new URL(u, location.href).href);
+    });
+    let cache;
+    try { cache = await caches.open(AUDIO_CACHE); } catch (e) { return; }
+    try {
+      const keys = await cache.keys();
+      await Promise.all(keys.filter((k) => !wanted.has(k.url)).map((k) => cache.delete(k)));
+    } catch (e) { /* ignore */ }
+    const todo = [];
+    for (const u of wanted) {
+      try { if (!(await cache.match(u))) todo.push(u); } catch (e) { /* ignore */ }
+    }
+    async function worker() {
+      while (todo.length) {
+        const u = todo.shift();
+        try {
+          const r = await fetch(u);
+          if (r.ok) await r.arrayBuffer();
+        } catch (e) { /* tried again next time */ }
+      }
+    }
+    await Promise.all([worker(), worker(), worker()]);
+  }
+
+  /* ---------- Playback: voice file first, device voice as backup ---------- */
   const Player = { audio: null, queue: [], token: 0, rate: 1 };
   const synth = ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") ? window.speechSynthesis : null;
 
@@ -661,7 +788,7 @@ button { touch-action: manipulation; }
     opts = opts || {};
     stopPlayback();
     const token = ++Player.token;
-    S.playAll = opts.playAll ? new Set(lines.map((l) => l.id)) : null;
+    S.playAll = opts.playAll ? new Set(lines.map((l) => l.uid)) : null;
     Player.queue = lines.slice();
     Player.rate = typeof opts.rate === "number" ? opts.rate : (S.rate === "slow" ? 0.85 : 1);
     setOnAir("starting");
@@ -672,14 +799,14 @@ button { touch-action: manipulation; }
     if (token !== Player.token) return;
     if (i >= Player.queue.length) { S.playAll = null; setOnAir("idle"); return; }
     const line = Player.queue[i];
-    const src = audioFor(line.text);
+    const src = audioUrl(line.id);
     if (src) playFile(token, i, line, src);
     else playDevice(token, i, line);
   }
 
   function lineStarted(line) {
     setOnAir("speaking");
-    if (S.playAll && S.playAll.has(line.id)) showFromPlayAll(line.id);
+    if (S.playAll && line.uid && S.playAll.has(line.uid)) showFromPlayAll(line.uid);
   }
 
   function playFile(token, i, line, src) {
@@ -757,7 +884,7 @@ button { touch-action: manipulation; }
 
   /* ---------- Helpers ---------- */
   function makeItem(p, src, ctx, scriptKey) {
-    return { id: p.id, cat: p.cat, ko: p.ko, en: p.en, q: !!p.q, src: src, ctx: ctx, script: scriptKey || null };
+    return { id: p.id, uid: p.uid || null, cat: p.cat || null, ko: p.ko, en: p.en, q: !!p.q, src: src, ctx: ctx, script: scriptKey || null };
   }
   function iconEl(name) {
     const span = document.createElement("span");
@@ -781,7 +908,7 @@ button { touch-action: manipulation; }
     }
   }
 
-  /* ---------- Current phrase ---------- */
+  /* ---------- Current sentence ---------- */
   function setCurrent(item, opts) {
     opts = opts || {};
     S.current = item;
@@ -789,13 +916,13 @@ button { touch-action: manipulation; }
     renderStage();
     renderPatient();
     markListCurrent();
-    if (opts.speak) speak([{ text: item.en, id: item.id }]);
+    if (opts.speak) speak([{ text: item.en, id: item.id, uid: item.uid }]);
   }
 
   function speakCurrent(rate) {
     const c = S.current;
     if (!c) return;
-    speak([{ text: c.en, id: c.id }], typeof rate === "number" ? { rate: rate } : {});
+    speak([{ text: c.en, id: c.id, uid: c.uid }], typeof rate === "number" ? { rate: rate } : {});
   }
 
   function renderAnswers(box, show, ans) {
@@ -820,7 +947,7 @@ button { touch-action: manipulation; }
     $("stage-ctx").textContent = c && c.ctx ? c.ctx : "환자에게 보이는 문장";
     $("stage-en").textContent = c ? c.en : "";
     $("stage-ko").textContent = c ? c.ko : "";
-    $("voice-note").hidden = !c || !!audioFor(c.en);
+    $("voice-note").hidden = !(c && hasRec(c.id) === false);
     renderAnswers($("stage-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
     renderReply();
   }
@@ -830,7 +957,7 @@ button { touch-action: manipulation; }
     $("pt-en").textContent = c ? c.en : "";
     $("pt-ko-line").textContent = c ? c.ko : "";
     renderAnswers($("pt-answers"), !!(c && c.q), c && c.q ? S.answers[c.id] : null);
-    const inScript = !!(c && c.src === "seq" && c.script === S.lastScript);
+    const inScript = !!(c && c.src === "seq" && c.script === S.lastScript && script());
     $("pt-prev").hidden = !inScript;
     $("pt-next").hidden = !inScript;
     if (inScript) {
@@ -870,19 +997,19 @@ button { touch-action: manipulation; }
   }
 
   /* ---------- Exam scripts ---------- */
-  const script = () => SCRIPT_BY_KEY.get(S.lastScript);
-  const seqIds = () => script().groups.flat();
+  const script = () => (S.lastScript ? SCRIPT_BY_KEY.get(S.lastScript) : null);
+  const seqIds = () => { const s = script(); return s ? s.groups.reduce((a, g) => a.concat(g), []) : []; };
   const seqLen = () => seqIds().length;
-  const seqItem = (i) => LINE_BY_ID.get(seqIds()[i]);
-  const spokenSet = () => S.spoken[S.lastScript];
-  const pos = () => S.pos[S.lastScript];
+  const seqItem = (i) => LINES.get(seqIds()[i]);
+  const spokenSet = () => S.spoken[S.lastScript] || new Set();
+  const pos = () => S.pos[S.lastScript] || 0;
 
   function seqCtx(i) {
     return script().title + " · " + (i + 1) + "/" + seqLen();
   }
 
   function goStep(i, doSpeak) {
-    if (i < 0 || i >= seqLen()) return;
+    if (!script() || i < 0 || i >= seqLen()) return;
     S.pos[S.lastScript] = i;
     if (doSpeak) spokenSet().add(i);
     setCurrent(makeItem(seqItem(i), "seq", seqCtx(i), S.lastScript), { speak: doSpeak });
@@ -890,6 +1017,7 @@ button { touch-action: manipulation; }
   }
 
   function seqMain() {
+    if (!script()) return;
     const i = pos();
     if (!spokenSet().has(i)) goStep(i, true);
     else if (i < seqLen() - 1) goStep(i + 1, true);
@@ -897,13 +1025,18 @@ button { touch-action: manipulation; }
 
   function renderSeq() {
     const s = script();
+    if (!s) return;
     $("seq-title").textContent = s.title;
-    $("seq-sub").textContent = s.sub + " · " + seqLen() + "문장";
+    $("seq-sub").textContent = (s.sub ? s.sub + " · " : "") + seqLen() + "문장";
     const i = pos();
     const n = seqLen();
     const p = seqItem(i);
     $("step-count").textContent = (i + 1) + " / " + n;
-    $("step-note").textContent = p.q ? "예/아니요 질문" : "";
+    const notes = [];
+    if (p.q) notes.push("예/아니요 질문");
+    if (hasRec(p.id) === false) notes.push("기기 음성으로 읽어요");
+    $("step-note").textContent = notes.join(" · ");
+    $("step-id").textContent = "번호 " + p.id;
     $("step-ko").textContent = p.ko;
     $("step-en").textContent = p.en;
     const spoken = spokenSet().has(i);
@@ -917,11 +1050,13 @@ button { touch-action: manipulation; }
   }
 
   function renderSeqList() {
+    const s = script();
     const ol = $("steps");
+    if (!s) { ol.textContent = ""; return; }
     keepFocus(ol, () => {
       ol.textContent = "";
       let j = 0;
-      script().groups.forEach((group, gi) => {
+      s.groups.forEach((group, gi) => {
         if (gi > 0) {
           const d = document.createElement("li");
           d.className = "divider";
@@ -929,7 +1064,7 @@ button { touch-action: manipulation; }
           ol.append(d);
         }
         group.forEach((id) => {
-          const p = LINE_BY_ID.get(id);
+          const p = LINES.get(id);
           const idx = j++;
           const li = document.createElement("li");
           const b = document.createElement("button");
@@ -951,6 +1086,7 @@ button { touch-action: manipulation; }
           const a = p.q ? S.answers[p.id] : null;
           if (a) end.append(tag(ANS_KO[a], "tag-" + a));
           else if (p.q) end.append(tag("질문", ""));
+          if (hasRec(p.id) === false) end.append(tag("기기 음성", "tag-norec"));
           if (done) end.append(iconEl("check"));
           b.append(n, t, end);
           li.append(b);
@@ -980,22 +1116,29 @@ button { touch-action: manipulation; }
 
   function currentList() {
     const q = S.query.trim().toLowerCase();
-    if (q) return P.filter((p) => (p.ko + " " + p.en).toLowerCase().includes(q));
+    if (q) {
+      const seen = new Set();
+      return P.filter((p) => {
+        if (seen.has(p.id) || !(p.ko + " " + p.en).toLowerCase().includes(q)) return false;
+        seen.add(p.id);
+        return true;
+      });
+    }
     return P.filter((p) => p.cat === S.cat);
   }
 
   function renderList() {
     const q = S.query.trim();
     const items = currentList();
-    $("list-title").textContent = q ? "검색 결과 " + items.length + "개" : CAT_NAME.get(S.cat);
-    $("play-all").hidden = !!q || S.cat === "ask" || items.length < 2;
+    $("list-title").textContent = q ? "검색 결과 " + items.length + "개" : (CAT_NAME.get(S.cat) || "");
+    $("play-all").hidden = !!q || items.length < 2 || items.every((p) => p.q);
     const ul = $("phrases");
     keepFocus(ul, () => {
       ul.textContent = "";
       if (!items.length) {
         const li = document.createElement("li");
         li.className = "empty";
-        li.textContent = "맞는 문장이 없어요. 다른 낱말로 찾아보세요.";
+        li.textContent = q ? "맞는 문장이 없어요. 다른 낱말로 찾아보세요." : "이 상황에는 문장이 없어요.";
         ul.append(li);
         return;
       }
@@ -1004,9 +1147,9 @@ button { touch-action: manipulation; }
         const b = document.createElement("button");
         b.type = "button";
         b.className = "phrase";
-        b.dataset.key = "p-" + p.id;
-        b.dataset.id = p.id;
-        if (S.current && S.current.id === p.id) b.setAttribute("aria-current", "true");
+        b.dataset.key = "p-" + p.uid;
+        b.dataset.uid = p.uid;
+        if (S.current && S.current.uid === p.uid) b.setAttribute("aria-current", "true");
         const ico = iconEl("speaker");
         ico.classList.add("p-ico");
         const ko = document.createElement("span");
@@ -1016,6 +1159,7 @@ button { touch-action: manipulation; }
           const a = S.answers[p.id];
           ko.append(" ", a ? tag(ANS_KO[a], "tag-" + a) : tag("예/아니요 질문", ""));
         }
+        if (hasRec(p.id) === false) ko.append(" ", tag("기기 음성", "tag-norec"));
         const en = document.createElement("span");
         en.className = "en";
         en.lang = "en";
@@ -1030,61 +1174,58 @@ button { touch-action: manipulation; }
   function renderCat() { renderChips(); renderList(); }
 
   function markListCurrent() {
-    const id = S.current ? S.current.id : null;
+    const uid = S.current ? S.current.uid : null;
     document.querySelectorAll("#phrases .phrase").forEach((b) => {
-      if (b.dataset.id === id) b.setAttribute("aria-current", "true");
+      if (uid && b.dataset.uid === uid) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
     });
   }
 
   function catCtx(item) {
-    return (S.query.trim() ? "검색 · " : "상황별 · ") + (CAT_NAME.get(item.cat) || "");
+    return (S.query.trim() ? "검색 · " : CAT_TITLE + " · ") + (CAT_NAME.get(item.cat) || "");
   }
 
-  function showFromPlayAll(id) {
-    const it = BY_ID.get(id);
-    if (it) setCurrent(makeItem(it, "cat", "상황별 · " + (CAT_NAME.get(it.cat) || "")));
+  function showFromPlayAll(uid) {
+    const it = BY_UID.get(uid);
+    if (it) setCurrent(makeItem(it, "cat", CAT_TITLE + " · " + (CAT_NAME.get(it.cat) || "")));
   }
 
-  /* ---------- Exam picker ---------- */
+  function renderAudioMarks() {
+    if (!READY) return;
+    if (script()) renderSeq();
+    renderList();
+    renderStage();
+  }
+
+  /* ---------- Tabs ---------- */
+  function tabButton(mode, titleText, subText, korean) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "gtab";
+    b.setAttribute("role", "tab");
+    b.dataset.key = "m-" + mode;
+    b.dataset.mode = mode;
+    b.setAttribute("aria-selected", String(S.mode === mode));
+    b.tabIndex = S.mode === mode ? 0 : -1;
+    const title = document.createElement("span");
+    title.className = "gtab-title" + (korean ? " ko" : "");
+    title.textContent = titleText;
+    const sub = document.createElement("span");
+    sub.className = "gtab-sub";
+    sub.textContent = subText;
+    b.append(title, sub);
+    return b;
+  }
+
   function renderNav() {
     const nav = $("guide-nav");
     keepFocus(nav, () => {
       nav.textContent = "";
       SCRIPTS.forEach((s) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "gtab";
-        b.setAttribute("role", "tab");
-        b.dataset.key = "m-" + s.key;
-        b.dataset.mode = s.key;
-        b.setAttribute("aria-selected", String(S.mode === s.key));
-        b.tabIndex = S.mode === s.key ? 0 : -1;
-        const title = document.createElement("span");
-        title.className = "gtab-title";
-        title.textContent = s.title;
-        const sub = document.createElement("span");
-        sub.className = "gtab-sub";
-        sub.textContent = s.sub + " · " + s.groups.flat().length + "문장";
-        b.append(title, sub);
-        nav.append(b);
+        const n = s.groups.reduce((a, g) => a + g.length, 0);
+        nav.append(tabButton(s.key, s.title, (s.sub ? s.sub + " · " : "") + n + "문장", /[가-힣]/.test(s.title)));
       });
-      const c = document.createElement("button");
-      c.type = "button";
-      c.className = "gtab";
-      c.setAttribute("role", "tab");
-      c.dataset.key = "m-cat";
-      c.dataset.mode = "cat";
-      c.setAttribute("aria-selected", String(S.mode === "cat"));
-      c.tabIndex = S.mode === "cat" ? 0 : -1;
-      const ct = document.createElement("span");
-      ct.className = "gtab-title ko";
-      ct.textContent = "상황별 문장";
-      const cs = document.createElement("span");
-      cs.className = "gtab-sub";
-      cs.textContent = CATS.length + "개 상황 · " + P.length + "문장";
-      c.append(ct, cs);
-      nav.append(c);
+      if (CATS.length) nav.append(tabButton("cat", CAT_TITLE, CATS.length + "개 상황 · " + P.length + "문장", true));
     });
     $("panel-seq").hidden = S.mode === "cat";
     $("panel-cat").hidden = S.mode !== "cat";
@@ -1093,7 +1234,7 @@ button { touch-action: manipulation; }
   function setMode(m) {
     if (!MODES.includes(m) || m === S.mode) return;
     S.mode = m;
-    store.set("ctg.mode2", m);
+    store.set("ctg.mode3", m);
     if (m !== "cat") {
       S.lastScript = m;
       goStep(pos(), false);
@@ -1127,10 +1268,6 @@ button { touch-action: manipulation; }
     unlockScreen();
     $("open-patient").focus();
   }
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !$("patient").hidden) lockScreen();
-    if (document.hidden) stopSpeech();
-  });
 
   /* ---------- Toast ---------- */
   let toastTimer = 0;
@@ -1141,6 +1278,115 @@ button { touch-action: manipulation; }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 3600);
   }
+
+  /* ---------- Problems in sentences.txt ---------- */
+  function renderProblems(list) {
+    const box = $("problems");
+    box.hidden = !list.length;
+    if (!list.length) return;
+    $("problems-title").textContent = "문장 파일(sentences.txt)에서 고칠 곳이 " + list.length + "곳 있어요";
+    const ul = $("problems-list");
+    ul.textContent = "";
+    list.slice(0, 8).forEach((p) => {
+      const li = document.createElement("li");
+      li.textContent = p.line + "번째 줄: " + p.msg;
+      ul.append(li);
+    });
+    if (list.length > 8) {
+      const li = document.createElement("li");
+      li.textContent = "그 밖에 " + (list.length - 8) + "곳 더 있어요.";
+      ul.append(li);
+    }
+  }
+
+  /* ---------- Loading ---------- */
+  async function fetchSentences() {
+    try {
+      const res = await fetch(SENTENCE_FILE, { cache: "no-cache" });
+      if (res.ok) return await res.text();
+    } catch (e) { /* offline */ }
+    return null;
+  }
+
+  function showApp() {
+    $("loading").hidden = true;
+    $("guide-nav").hidden = false;
+    $("layout").hidden = false;
+    renderCat();
+    if (script()) goStep(pos(), false);
+    else { S.current = null; renderStage(); renderPatient(); }
+    renderNav();
+  }
+
+  function showFatal(message) {
+    const el = $("loading");
+    el.textContent = message;
+    el.classList.add("error");
+    el.hidden = false;
+    $("guide-nav").hidden = true;
+    $("layout").hidden = true;
+  }
+
+  function useSentences(raw) {
+    const d = parseSentences(raw);
+    applyData(d);
+    renderProblems(d.problems);
+    if (!MODES.length) {
+      READY = false;
+      showFatal("문장 파일(sentences.txt)에서 문장을 찾지 못했어요. == 로 시작하는 탭 제목과 ‘번호 | 한국어 | English’ 줄이 있는지 확인해 주세요.");
+      return false;
+    }
+    READY = true;
+    loadedText = raw;
+    showApp();
+    return true;
+  }
+
+  async function start() {
+    renderRate();
+    setOnAir("idle");
+    const got = await Promise.all([fetchSentences(), fetchVoiceList()]);
+    let raw = got[0];
+    let fromSaved = false;
+    if (raw == null) {
+      raw = store.get("ctg.sentences", null);
+      fromSaved = raw != null;
+    } else {
+      store.set("ctg.sentences", raw);
+    }
+    useVoiceList(got[1]);
+    lastSentenceCheck = Date.now();
+    if (raw == null) {
+      showFatal("문장 파일(sentences.txt)을 불러오지 못했어요. 인터넷 연결을 확인하고, GitHub 저장소에 sentences.txt가 있는지 확인해 주세요.");
+      return;
+    }
+    if (useSentences(raw) && fromSaved) toast("인터넷이 없어 이 기기에 저장된 문장으로 열었어요.");
+    refreshAudio(true);
+  }
+
+  // When the app comes back after a while, pick up changes made on GitHub.
+  async function checkForChanges() {
+    if (!READY || !$("patient").hidden) return;
+    if (Date.now() - lastSentenceCheck < 5 * 60 * 1000) return;
+    lastSentenceCheck = Date.now();
+    const got = await Promise.all([fetchSentences(), fetchVoiceList()]);
+    const raw = got[0];
+    const voiceChanged = useVoiceList(got[1]);
+    if (raw != null && raw !== loadedText) {
+      store.set("ctg.sentences", raw);
+      stopSpeech();
+      if (useSentences(raw)) toast("문장이 바뀌어 새 문장으로 바꿨어요.");
+    } else if (voiceChanged) {
+      renderAudioMarks();
+    }
+    refreshAudio(true);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { stopSpeech(); return; }
+    if (!$("patient").hidden) lockScreen();
+    checkForChanges();
+  });
 
   /* ---------- Install ---------- */
   const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
@@ -1195,7 +1441,7 @@ button { touch-action: manipulation; }
     const i = MODES.indexOf(S.mode);
     const next = MODES[(i + (e.key === "ArrowRight" ? 1 : -1) + MODES.length) % MODES.length];
     setMode(next);
-    const btn = nav.querySelector('[data-mode="' + next + '"]');
+    const btn = Array.from(nav.querySelectorAll(".gtab")).find((b) => b.dataset.mode === next);
     if (btn) btn.focus();
   });
 
@@ -1203,7 +1449,7 @@ button { touch-action: manipulation; }
   $("seq-prev").addEventListener("click", () => goStep(pos() - 1, false));
   $("seq-reset").addEventListener("click", () => {
     stopSpeech();
-    SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key].clear(); });
+    SCRIPTS.forEach((s) => { S.pos[s.key] = 0; S.spoken[s.key] = new Set(); });
     S.answers = {};
     goStep(0, false);
     renderList();
@@ -1219,22 +1465,23 @@ button { touch-action: manipulation; }
     const b = e.target.closest(".chip");
     if (!b) return;
     S.cat = b.dataset.cat;
+    S.catName = CAT_NAME.get(S.cat) || "";
     S.query = "";
     $("q").value = "";
-    store.set("ctg.cat", S.cat);
+    store.set("ctg.cat3", S.catName);
     renderCat();
   });
   $("phrases").addEventListener("click", (e) => {
     const b = e.target.closest(".phrase");
     if (!b) return;
-    const item = BY_ID.get(b.dataset.id);
+    const item = BY_UID.get(b.dataset.uid);
     if (item) setCurrent(makeItem(item, "cat", catCtx(item)), { speak: true });
   });
   $("play-all").addEventListener("click", () => {
     const items = currentList();
     if (!items.length) return;
     setCurrent(makeItem(items[0], "cat", catCtx(items[0])));
-    speak(items.map((p) => ({ text: p.en, id: p.id })), { playAll: true });
+    speak(items.map((p) => ({ text: p.en, id: p.id, uid: p.uid })), { playAll: true });
   });
 
   ["stage-answers", "pt-answers"].forEach((id) => {
@@ -1261,6 +1508,7 @@ button { touch-action: manipulation; }
   document.addEventListener("keydown", (e) => {
     const patientOpen = !$("patient").hidden;
     if (e.key === "Escape" && patientOpen) { e.preventDefault(); closePatient(); return; }
+    if (!READY) return;
     const t = e.target;
     const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
     if (typing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -1270,12 +1518,7 @@ button { touch-action: manipulation; }
     else if (e.key === "ArrowLeft") { e.preventDefault(); goStep(pos() - 1, false); }
   });
 
-  /* ---------- First render ---------- */
-  renderRate();
-  renderCat();
-  goStep(pos(), false);
-  renderNav();
-  setOnAir("idle");
+  start();
 })();
 </script>
 </body>
