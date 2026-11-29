@@ -1,7 +1,7 @@
 // Offline support for the CT English guide app.
 // The page, sentences.txt and the voice-file list are always checked online first;
 // each voice file is saved on the device once it is fetched.
-const CACHE = "ct-english-guide-v4";
+const CACHE = "ct-english-guide-v5";
 const AUDIO_CACHE = "ct-english-guide-audio";
 const CORE = [
   "./",
